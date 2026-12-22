@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { cn } from "../lib/utils";
 
 const HorizontalScroller = ({
   children,
@@ -62,7 +63,10 @@ const HorizontalScroller = ({
       <div
         ref={scrollerRef}
         aria-label={ariaLabel}
-        className={`horizontal-scroller__viewport overflow-x-auto scroll-smooth pb-4 ${contentClassName}`}
+        className={cn(
+          "horizontal-scroller__viewport overflow-x-auto scroll-smooth pb-4",
+          contentClassName,
+        )}
       >
         {children}
       </div>

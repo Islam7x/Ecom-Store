@@ -1,5 +1,6 @@
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Trash2 } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { useDeliveryLocation } from "../context/LocationContext";
 import { useNotification } from "../hooks/useNotification";
@@ -196,7 +197,7 @@ const Cart = () => {
 
   if (cartCount === 0) {
     return (
-      <main className="mx-auto min-h-[70vh] px-4 py-12 sm:px-6 lg:px-10">
+      <main className="w-full min-h-[70vh] px-2 pt-5 pb-10 sm:px-3 lg:px-4">
         <div className="grid gap-12 items-center lg:grid-cols-2">
           {/* Left Side - Message and CTA */}
           <div className="flex flex-col justify-center">
@@ -467,18 +468,18 @@ const Cart = () => {
   }
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-10">
-      <div className="mb-10">
+    <main className="w-full px-2 pt-5 pb-10 sm:px-3 lg:px-4">
+      <div className="mb-5">
         <h1 className="brand-heading text-5xl font-bold text-[#1a146b]">
           Your Bag
         </h1>
-        <p className="mt-2 text-lg text-[#474651]">
+        <p className="mt-1 text-lg text-[#474651]">
           Review and manage the exquisite items in your selection.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
-        <section className="space-y-6 lg:col-span-8">
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+        <section className="space-y-4 lg:col-span-8">
           {cart.map((item) => {
             const itemId = productId(item);
             const maxStock = Number.isFinite(Number(item.stock))
@@ -517,10 +518,13 @@ const Cart = () => {
                       </p>
                     </div>
                     <button
+                      type="button"
                       onClick={() => deleteFromCart(itemId)}
-                      className="rounded-full cursor-pointer px-3 py-2 text-sm font-bold text-[#ba1a1a] transition hover:bg-[#ffdad6]/40"
+                      aria-label={`Remove ${item.name}`}
+                      title="Remove"
+                      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full cursor-pointer text-red-600 transition hover:bg-red-50 hover:text-red-700"
                     >
-                      Remove
+                      <Trash2 className="h-5 w-5" aria-hidden="true" />
                     </button>
                   </div>
 

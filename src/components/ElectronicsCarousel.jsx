@@ -56,7 +56,7 @@ const slides = [
         </div>
         <div className="hidden md:flex relative z-10 w-1/2 h-full items-center justify-center">
           <img
-            src="https://images.unsplash.com/photo-1606220588913-b3eea4ce447a?auto=format&fit=crop&q=80&w=500&h=500"
+            src="https://images.unsplash.com/photo-1624979911496-7e806e25c986?auto=format&fit=crop&q=80&w=500&h=500"
             alt="Black Earbuds"
             className="w-80 h-80 object-cover object-center rounded-3xl mix-blend-multiply"
           />

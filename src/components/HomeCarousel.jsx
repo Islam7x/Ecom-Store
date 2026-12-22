@@ -59,8 +59,8 @@ const slides = [
         </div>
         <div className="hidden md:flex relative z-10 w-1/2 h-full items-center justify-center">
           <img
-            src="https://images.unsplash.com/photo-1558618666-fcd25c85f82e?auto=format&fit=crop&q=80&w=500&h=500"
-            alt="Smart robot vacuum"
+            src="https://images.unsplash.com/photo-1558317374-067fb5f30001?auto=format&fit=crop&q=80&w=500&h=500"
+            alt="Smart home appliance"
             className="w-80 h-80 object-cover rounded-3xl shadow-2xl transform rotate-3"
           />
         </div>

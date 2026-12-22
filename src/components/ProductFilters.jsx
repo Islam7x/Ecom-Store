@@ -11,9 +11,18 @@ const ProductFilters = ({
   sort,
   onSortChange,
   onClearFilters,
+  variant = "card",
 }) => {
+  const isDrawer = variant === "drawer";
+
   return (
-    <div className="flex flex-col gap-8 rounded-2xl bg-white p-6 shadow-sm border border-[#e5e1e9]">
+    <div
+      className={
+        isDrawer
+          ? "flex flex-col gap-6"
+          : "flex flex-col gap-8 rounded-2xl bg-white p-6 shadow-sm border border-[#e5e1e9]"
+      }
+    >
       {/* Sort Section */}
       <div>
         <h3 className="text-sm font-bold uppercase tracking-wide text-[#777682] mb-3">

@@ -1,4 +1,28 @@
-const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const configuredBaseUrl =
+  import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+// localhost and 127.0.0.1 are different sites. A session cookie set by one
+// is dropped by the browser when the page is opened on the other, so sign-in
+// looks successful and then the navbar falls back to "Sign In".
+const alignApiHostWithPage = (baseUrl) => {
+  if (typeof window === "undefined") return baseUrl;
+  try {
+    const apiUrl = new URL(baseUrl, window.location.origin);
+    const pageHost = window.location.hostname;
+    const loopback = pageHost === "localhost" || pageHost === "127.0.0.1";
+    const apiLoopback =
+      apiUrl.hostname === "localhost" || apiUrl.hostname === "127.0.0.1";
+    if (loopback && apiLoopback && apiUrl.hostname !== pageHost) {
+      apiUrl.hostname = pageHost;
+      return apiUrl.origin;
+    }
+  } catch {
+    // Keep the configured URL when it cannot be parsed.
+  }
+  return baseUrl;
+};
+
+const BASE_URL = alignApiHostWithPage(configuredBaseUrl);
 let refreshInFlight = null;
 
 const endpointsWithoutRefreshRetry = new Set([

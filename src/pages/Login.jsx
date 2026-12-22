@@ -20,9 +20,14 @@ const Login = ({ heading }) => {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (localStorage.getItem("userInfo")) {
-      navigate(redirectTo, { replace: true });
-    }
+    const leaveIfSignedIn = () => {
+      if (localStorage.getItem("userInfo")) {
+        navigate(redirectTo, { replace: true });
+      }
+    };
+    leaveIfSignedIn();
+    window.addEventListener("auth:changed", leaveIfSignedIn);
+    return () => window.removeEventListener("auth:changed", leaveIfSignedIn);
   }, [navigate, redirectTo]);
 
   const finishLogin = (user) => {

@@ -22,12 +22,12 @@ const slides = [
         </div>
         <div className="hidden md:flex relative z-10 w-1/2 h-full items-center justify-center">
           <img
-            src="https://images.unsplash.com/photo-1507842217343-583f7270bfbb?auto=format&fit=crop&q=80&w=400&h=500"
+            src="https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&q=80&w=400&h=500"
             alt="Hardcover notebook"
             className="absolute left-10 w-48 h-64 object-cover rounded-3xl shadow-2xl transform -rotate-12 border-4 border-white"
           />
           <img
-            src="https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&q=80&w=400&h=500"
+            src="https://images.unsplash.com/photo-1462642109801-4ac2971a3a51?auto=format&fit=crop&q=80&w=400&h=500"
             alt="Bullet journal setup"
             className="absolute right-10 w-52 h-72 object-cover rounded-3xl shadow-2xl transform rotate-6 border-8 border-white z-10"
           />
@@ -85,7 +85,7 @@ const slides = [
         </div>
         <div className="hidden md:flex relative z-10 w-1/2 h-full items-center justify-between">
           <img
-            src="https://images.unsplash.com/photo-1495446815901-a7297e3ffe02?auto=format&fit=crop&q=80&w=500&h=500"
+            src="https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&q=80&w=500&h=500"
             alt="Bestselling books collection"
             className="w-80 h-80 object-cover rounded-full shadow-2xl border-8 border-white"
           />

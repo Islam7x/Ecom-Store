@@ -291,6 +291,55 @@ export const LocationProvider = ({ children }) => {
     [addresses],
   );
 
+  const serverAddressId = (address) => {
+    if (!address) return null;
+    if (address.serverId) return address.serverId;
+    return /^[a-f\d]{24}$/i.test(String(address.id || "")) ? address.id : null;
+  };
+
+  const removeAddress = useCallback(
+    (id) => {
+      const target = addresses.find((address) => address.id === id);
+      if (!target) return;
+      const remaining = addresses.filter((address) => address.id !== id);
+      setAddresses(remaining);
+      if (selectedAddressId === id) {
+        const fallback = remaining[0] || null;
+        setSelectedAddressId(fallback?.id ?? null);
+        if (fallback?.locationId) setLocationId(fallback.locationId);
+      }
+      const remoteId = serverAddressId(target);
+      if (remoteId && getCurrentUser()) {
+        API.delete(`/addresses/${remoteId}`).catch(() => {
+          // Local list already updated; a refresh will reconcile with the server.
+        });
+      }
+    },
+    [addresses, selectedAddressId],
+  );
+
+  const setDefaultAddress = useCallback(
+    (id) => {
+      const target = addresses.find((address) => address.id === id);
+      if (!target) return;
+      setAddresses((prev) =>
+        prev.map((address) => ({ ...address, isDefault: address.id === id })),
+      );
+      setSelectedAddressId(id);
+      setLocationId(target.locationId);
+      const remoteId = serverAddressId(target);
+      if (remoteId && getCurrentUser()) {
+        API.put(
+          `/addresses/${remoteId}`,
+          toServerAddressPayload({ ...target, isDefault: true }),
+        ).catch(() => {
+          // The choice stays selected locally until the next sync.
+        });
+      }
+    },
+    [addresses],
+  );
+
   const calculateShipping = useCallback(
     (subtotal) => getShippingCost(location, subtotal),
     [location],
@@ -309,6 +358,8 @@ export const LocationProvider = ({ children }) => {
         selectedAddressId,
         addAddress,
         selectAddress,
+        removeAddress,
+        setDefaultAddress,
         calculateShipping,
         detectLocation,
         geoDetecting,

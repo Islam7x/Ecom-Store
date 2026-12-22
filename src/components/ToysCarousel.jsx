@@ -21,7 +21,7 @@ const slides = [
         </div>
         <div className="hidden md:flex relative z-10 w-1/2 h-full items-center justify-center">
           <img
-            src="https://images.unsplash.com/photo-1587654780014-d1e6a5ca0f0d?auto=format&fit=crop&q=80&w=400&h=500"
+            src="https://images.unsplash.com/photo-1633469924738-52101af51d87?auto=format&fit=crop&q=80&w=400&h=500"
             alt="LEGO Building Blocks"
             className="absolute left-10 w-48 h-64 object-cover rounded-3xl shadow-2xl transform -rotate-12 border-4 border-white"
           />

@@ -32,16 +32,21 @@ const createSessionTokens = async (user) => {
   return { accessToken, refreshToken };
 };
 
+const toPublicUser = (user) => ({
+  _id: user._id,
+  email: user.email,
+  name: user.name,
+  picture: user.picture || "",
+  isAdmin: Boolean(user.isAdmin),
+  hasPassword: Boolean(user.password),
+});
+
 const sendTokenResponse = async (res, user, extra = {}) => {
   const tokens = await createSessionTokens(user);
   setAuthCookies(res, tokens.accessToken, tokens.refreshToken);
   return res.json({
     ...extra,
-    _id: user._id,
-    email: user.email,
-    name: user.name,
-    picture: user.picture,
-    isAdmin: user.isAdmin,
+    ...toPublicUser(user),
   });
 };
 
@@ -208,14 +213,12 @@ exports.logout = async (req, res) => {
 // ──────────────────────────────────────────────
 // GET /api/auth/me
 // ──────────────────────────────────────────────
-exports.getMe = (req, res) => {
-  res.json({
-    _id: req.user._id,
-    email: req.user.email,
-    name: req.user.name,
-    picture: req.user.picture,
-    isAdmin: req.user.isAdmin,
-  });
+exports.getMe = async (req, res) => {
+  const user = await User.findById(req.user._id).select("+password");
+  if (!user) {
+    return res.status(401).json({ message: "User not found" });
+  }
+  res.json(toPublicUser(user));
 };
 
 // ──────────────────────────────────────────────
@@ -224,7 +227,7 @@ exports.getMe = (req, res) => {
 exports.updateProfile = async (req, res) => {
   const { name, picture } = req.body;
 
-  const user = await User.findById(req.user._id);
+  const user = await User.findById(req.user._id).select("+password");
   if (!user) {
     return res.status(404).json({ message: "User not found" });
   }
@@ -233,13 +236,7 @@ exports.updateProfile = async (req, res) => {
   if (picture) user.picture = picture;
 
   await user.save();
-  res.json({
-    _id: user._id,
-    email: user.email,
-    name: user.name,
-    picture: user.picture,
-    isAdmin: user.isAdmin,
-  });
+  res.json(toPublicUser(user));
 };
 
 // ──────────────────────────────────────────────

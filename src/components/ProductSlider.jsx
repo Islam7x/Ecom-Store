@@ -32,7 +32,7 @@ const ProductSlider = ({ title, category }) => {
   }, [category]);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-10">
+    <div className="w-full px-2 py-16 sm:px-3 lg:px-4">
       <div className="flex items-center justify-between mb-8">
         <h2 className="text-2xl sm:text-4xl font-black italic tracking-widest text-[#1b1b21] uppercase">
           {title}

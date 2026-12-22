@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
 import Carousel from "../components/Carousel";
-import ProductFilters from "../components/ProductFilters";
 import ProductSlider from "../components/ProductSlider";
 import { API } from "../lib/api";
 import { STORE_CATEGORIES } from "../lib/categories";
@@ -26,7 +25,6 @@ const Home = () => {
   const [pages, setPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [categories, setCategories] = useState([]);
 
   const updateFilters = (updates) => {
     const next = new URLSearchParams(location.search);
@@ -46,18 +44,6 @@ const Home = () => {
       { replace: true },
     );
   };
-
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const { data } = await API.get("/products/categories");
-        if (Array.isArray(data)) setCategories(data);
-      } catch {
-        setCategories(STORE_CATEGORIES.map((category) => category.name));
-      }
-    };
-    fetchCategories();
-  }, []);
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -108,46 +94,46 @@ const Home = () => {
       {showBrowseSections && (
         <section
           id="collections"
-          className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-10"
+          className="w-full px-2 pt-5 pb-10 sm:px-3 lg:px-4"
         >
-          <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
             <div>
-              <h2 className="brand-heading text-3xl font-semibold text-[#1b1b21]">
+              <h2 className="brand-heading text-2xl font-semibold text-[#1b1b21]">
                 Shop by category
               </h2>
-              <p className="mt-2 text-[#474651]">
+              <p className="mt-1 text-sm text-[#474651]">
                 Browse the departments customers actually shop every day.
               </p>
             </div>
             <a
-              className="font-semibold text-[#006b5f] hover:underline"
+              className="text-sm font-semibold text-[#006b5f] hover:underline"
               href="#products"
             >
               See all products
             </a>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {STORE_CATEGORIES.slice(0, 3).map((collection) => (
               <Link
                 key={collection.slug}
                 to={`/category/${collection.slug}`}
-                className="group relative aspect-4/5 overflow-hidden rounded-2xl shadow-md transition-all hover:shadow-xl"
+                className="group relative h-52 sm:h-56 lg:h-60 overflow-hidden rounded-2xl shadow-md transition-all hover:shadow-xl"
               >
                 <img
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   src={collection.image}
                   alt={collection.name}
                 />
-                <div className="absolute inset-0 bg-linear-to-t from-[#1a146b]/85 via-[#1a146b]/10 to-transparent" />
-                <div className="absolute bottom-0 left-0 p-8 text-white">
-                  <h3 className="brand-heading text-2xl font-semibold">
+                <div className="absolute inset-0 bg-linear-to-t from-[#1a146b]/85 via-[#1a146b]/15 to-transparent" />
+                <div className="absolute bottom-0 left-0 p-5 text-white">
+                  <h3 className="brand-heading text-xl font-semibold">
                     {collection.name}
                   </h3>
-                  <p className="mt-2 max-w-xs text-sm text-white/90">
+                  <p className="mt-1 max-w-xs text-xs text-white/90 sm:text-sm">
                     {collection.copy}
                   </p>
-                  <span className="mt-6 inline-flex rounded-full bg-[#006b5f] px-4 py-2 text-sm font-bold">
+                  <span className="mt-3 inline-flex rounded-full bg-[#006b5f] px-3.5 py-1.5 text-xs font-bold">
                     Shop now
                   </span>
                 </div>
@@ -160,7 +146,7 @@ const Home = () => {
       {showBrowseSections && <ProductSlider title="New arrivals" category="" />}
 
       <section id="products" className="bg-[#f6f2fa] py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+        <div className="w-full px-2 sm:px-3 lg:px-4">
           <div className="mb-10 flex flex-col justify-between gap-5 md:flex-row md:items-end">
             <div>
               <span className="mb-2 block text-xs font-bold uppercase tracking-widest text-[#006b5f]">
@@ -172,7 +158,8 @@ const Home = () => {
                   : selectedCategory || "All products"}
               </h2>
               <p className="mt-2 text-[#474651]">
-                Filter by category, price, and sort to find the right item.
+                Open the menu icon in the category bar to filter by category,
+                price, and sort.
               </p>
             </div>
             <span className="w-fit rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#474651] shadow-sm">
@@ -190,75 +177,41 @@ const Home = () => {
             <div className="flex min-h-72 items-center justify-center rounded-2xl bg-white text-xl font-bold text-[#777682] shadow-sm">
               Loading catalog...
             </div>
-          ) : (
-            <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
-              <aside className="w-full lg:w-1/4 shrink-0">
-                <ProductFilters
-                  categories={categories}
-                  selectedCategory={selectedCategory}
-                  onCategoryChange={(value) =>
-                    updateFilters({ category: value })
-                  }
-                  minPrice={minPrice}
-                  onMinPriceChange={(value) =>
-                    updateFilters({ minPrice: value })
-                  }
-                  maxPrice={maxPrice}
-                  onMaxPriceChange={(value) =>
-                    updateFilters({ maxPrice: value })
-                  }
-                  sort={sort}
-                  onSortChange={(value) => updateFilters({ sort: value })}
-                  onClearFilters={() =>
-                    updateFilters({
-                      category: "",
-                      minPrice: "",
-                      maxPrice: "",
-                      sort: "",
-                      search: searchQuery,
-                    })
-                  }
-                />
-              </aside>
-              <div className="flex-1">
-                {products.length === 0 ? (
-                  <div className="flex min-h-72 items-center justify-center rounded-2xl bg-white text-xl font-bold text-[#777682] shadow-sm border border-[#e5e1e9]">
-                    No products found matching your search or filters.
-                  </div>
-                ) : (
-                  <>
-                    <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-3">
-                      {products.map((item) => (
-                        <ProductCard key={item._id ?? item.id} product={item} />
-                      ))}
-                    </div>
-                    {pages > 1 && (
-                      <div className="mt-10 flex items-center justify-center gap-2">
-                        <button
-                          type="button"
-                          disabled={page <= 1}
-                          onClick={() => updateFilters({ page: page - 1 })}
-                          className="rounded-lg border border-[#c8c5d3] bg-white px-4 py-2 text-sm font-semibold disabled:opacity-50"
-                        >
-                          Previous
-                        </button>
-                        <span className="px-3 text-sm text-[#474651]">
-                          Page {page} of {pages}
-                        </span>
-                        <button
-                          type="button"
-                          disabled={page >= pages}
-                          onClick={() => updateFilters({ page: page + 1 })}
-                          className="rounded-lg border border-[#c8c5d3] bg-white px-4 py-2 text-sm font-semibold disabled:opacity-50"
-                        >
-                          Next
-                        </button>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
+          ) : products.length === 0 ? (
+            <div className="flex min-h-72 items-center justify-center rounded-2xl bg-white text-xl font-bold text-[#777682] shadow-sm border border-[#e5e1e9]">
+              No products found matching your search or filters.
             </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {products.map((item) => (
+                  <ProductCard key={item._id ?? item.id} product={item} />
+                ))}
+              </div>
+              {pages > 1 && (
+                <div className="mt-10 flex items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    disabled={page <= 1}
+                    onClick={() => updateFilters({ page: page - 1 })}
+                    className="rounded-lg border border-[#c8c5d3] bg-white px-4 py-2 text-sm font-semibold disabled:opacity-50"
+                  >
+                    Previous
+                  </button>
+                  <span className="px-3 text-sm text-[#474651]">
+                    Page {page} of {pages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={page >= pages}
+                    onClick={() => updateFilters({ page: page + 1 })}
+                    className="rounded-lg border border-[#c8c5d3] bg-white px-4 py-2 text-sm font-semibold disabled:opacity-50"
+                  >
+                    Next
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>

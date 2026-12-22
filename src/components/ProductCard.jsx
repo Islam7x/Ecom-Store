@@ -31,7 +31,7 @@ const ProductCard = ({ product }) => {
       }`}
       onClick={() => navigate(`/product/${id}`)}
     >
-      <div className="relative aspect-square overflow-hidden bg-[#f0ecf4]">
+      <div className="relative aspect-4/3 overflow-hidden bg-[#f0ecf4]">
         <img
           src={product.image || PLACEHOLDER_IMAGE}
           alt={product.name}
@@ -42,14 +42,14 @@ const ProductCard = ({ product }) => {
             event.currentTarget.src = PLACEHOLDER_IMAGE;
           }}
         />
-        <div className="absolute left-4 top-4 flex flex-col gap-2">
+        <div className="absolute left-3 top-3 flex flex-col gap-1.5">
           {showNew && (
-            <div className="rounded-full bg-white/90 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#006b5f] shadow-sm">
+            <div className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#006b5f] shadow-sm">
               New
             </div>
           )}
           {!isSoldOut && currentStock <= 5 && (
-            <div className="rounded-full bg-[#ffdad6] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#ba1a1a] shadow-sm">
+            <div className="rounded-full bg-[#ffdad6] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#ba1a1a] shadow-sm">
               Low stock
             </div>
           )}
@@ -60,11 +60,11 @@ const ProductCard = ({ product }) => {
             event.stopPropagation();
             toggleWishlist(product);
           }}
-          className="absolute right-4 top-4 rounded-full bg-white/95 p-2 shadow-sm transition hover:scale-105"
+          className="absolute right-3 top-3 rounded-full bg-white/95 p-1.5 shadow-sm transition hover:scale-105"
           aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
         >
           <Heart
-            size={18}
+            size={16}
             className={
               saved ? "fill-[#ba1a1a] text-[#ba1a1a]" : "text-[#474651]"
             }
@@ -79,16 +79,16 @@ const ProductCard = ({ product }) => {
         )}
       </div>
 
-      <div className="flex flex-1 flex-col p-6">
-        <p className="mb-2 text-xs font-bold uppercase tracking-widest text-[#777682]">
+      <div className="flex flex-1 flex-col p-4">
+        <p className="mb-1 text-[11px] font-bold uppercase tracking-widest text-[#777682]">
           {product.category || "Marketplace"}
         </p>
-        <h3 className="brand-heading line-clamp-2 text-xl font-semibold leading-snug text-[#1b1b21]">
+        <h3 className="brand-heading line-clamp-2 text-base font-semibold leading-snug text-[#1b1b21]">
           {product.name}
         </h3>
 
-        <div className="mt-6 flex items-center justify-between gap-4">
-          <span className="brand-heading text-2xl font-semibold text-[#1a146b]">
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <span className="brand-heading text-xl font-semibold text-[#1a146b]">
             {formatMoney(product.price)}
           </span>
 
@@ -99,7 +99,7 @@ const ProductCard = ({ product }) => {
                 e.stopPropagation();
                 addToCart(product);
               }}
-              className={`rounded-lg px-3 py-2 text-xs font-bold text-white transition-all active:scale-95 ${
+              className={`rounded-lg px-3 py-1.5 text-xs font-bold text-white transition-all active:scale-95 ${
                 isSoldOut
                   ? "cursor-not-allowed bg-[#777682]"
                   : "cursor-pointer bg-[#1a146b] hover:bg-[#13104f]"
@@ -109,23 +109,23 @@ const ProductCard = ({ product }) => {
             </button>
           ) : (
             <div
-              className="flex items-center gap-2 rounded-full border border-[#c8c5d3] bg-[#f6f2fa] px-2 py-1"
+              className="flex items-center gap-1.5 rounded-full border border-[#c8c5d3] bg-[#f6f2fa] px-1.5 py-0.5"
               onClick={(e) => e.stopPropagation()}
             >
               <button
                 onClick={() => removeFromCart(id)}
-                className="flex cursor-pointer h-8 w-8 items-center justify-center rounded-full text-lg font-bold text-[#474651] transition hover:bg-white hover:text-[#ba1a1a]"
+                className="flex cursor-pointer h-7 w-7 items-center justify-center rounded-full text-base font-bold text-[#474651] transition hover:bg-white hover:text-[#ba1a1a]"
                 aria-label={`Remove one ${product.name}`}
               >
                 -
               </button>
-              <span className="w-6 text-center text-sm font-bold text-[#1b1b21]">
+              <span className="w-5 text-center text-xs font-bold text-[#1b1b21]">
                 {quantityInCart}
               </span>
               <button
                 disabled={isAtMaxStock}
                 onClick={() => addToCart(product)}
-                className={`flex h-8 w-8 items-center justify-center rounded-full text-lg font-bold transition ${
+                className={`flex h-7 w-7 items-center justify-center rounded-full text-base font-bold transition ${
                   isAtMaxStock
                     ? "cursor-not-allowed text-[#c8c5d3]"
                     : "cursor-pointer text-[#474651] hover:bg-white hover:text-[#1a146b]"
@@ -139,7 +139,7 @@ const ProductCard = ({ product }) => {
         </div>
         <Link
           to={`/product/${id}`}
-          className="mt-4 text-sm font-semibold text-[#006b5f] hover:underline"
+          className="mt-2 text-xs font-semibold text-[#006b5f] hover:underline"
           onClick={(event) => event.stopPropagation()}
         >
           View details

@@ -104,7 +104,7 @@ const Carousel = () => {
             )}
 
             {/* Content Container */}
-            <div className="relative h-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-10 flex items-center">
+            <div className="relative h-full w-full px-14 sm:px-16 flex items-center">
               <div className="flex-1">
                 <h2
                   className={`text-4xl sm:text-5xl font-bold ${s.textColor} leading-tight`}
@@ -159,7 +159,7 @@ const Carousel = () => {
       </div>
 
       {/* Dots Indicator */}
-      <div className="flex items-center justify-center gap-3 py-4 bg-gray-50">
+      <div className="flex items-center justify-center gap-3 py-2.5 bg-gray-50">
         {slides.map((_, index) => (
           <button
             key={index}

@@ -86,7 +86,7 @@ const slides = [
         </div>
         <div className="hidden md:flex relative z-10 w-1/2 h-full items-center justify-center">
           <img
-            src="https://images.unsplash.com/photo-1557803175-2dfb8fce9dbe?auto=format&fit=crop&q=80&w=500&h=500"
+            src="https://images.unsplash.com/photo-1615386923497-a4c8555724d6?auto=format&fit=crop&q=80&w=500&h=500"
             alt="Cycling cyclist helmet"
             className="w-80 h-80 object-cover rounded-full shadow-2xl border-8 border-white"
           />

@@ -27,8 +27,8 @@ const slides = [
             className="absolute left-10 w-48 h-64 object-cover rounded-3xl shadow-2xl transform -rotate-12 border-4 border-white"
           />
           <img
-            src="https://images.unsplash.com/photo-1519689680058-2b0e6019e484?auto=format&fit=crop&q=80&w=400&h=500"
-            alt="Baby shoes knit"
+            src="https://images.unsplash.com/photo-1553377850-703baba81d2d?auto=format&fit=crop&q=80&w=400&h=500"
+            alt="Baby shoes"
             className="absolute right-10 w-52 h-72 object-cover rounded-3xl shadow-2xl transform rotate-6 border-8 border-white z-10"
           />
         </div>

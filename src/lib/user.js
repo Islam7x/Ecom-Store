@@ -29,6 +29,22 @@ export function setCurrentUser(user) {
 }
 
 /**
+ * Confirm the cookie session and refresh the stored profile.
+ * A valid cookie restores the navbar even if localStorage was cleared.
+ */
+export async function restoreSession() {
+  try {
+    const { data } = await API.get("/auth/me");
+    if (!data?._id) return getCurrentUser();
+    const current = getCurrentUser() || {};
+    setCurrentUser({ ...current, ...data });
+    return getCurrentUser();
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Clear user data (logout)
  */
 export async function clearUser() {
