@@ -1,0 +1,16 @@
+node_modules
+server/node_modules
+dist
+dist-ssr
+coverage
+.vs
+.idea
+.vscode
+package-lock.json
+server/package-lock.json
+server/.env
+.env
+.env.*
+!.env.example
+!.env.*.example
+server/.env.example
