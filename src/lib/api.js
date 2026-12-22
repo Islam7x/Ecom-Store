@@ -1,4 +1,42 @@
 const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+let refreshInFlight = null;
+
+const endpointsWithoutRefreshRetry = new Set([
+  "/api/auth/login",
+  "/api/auth/register",
+  "/api/auth/google",
+  "/api/auth/refresh",
+  "/api/auth/forgot-password",
+  "/api/auth/reset-password",
+]);
+
+const refreshSession = async () => {
+  if (!refreshInFlight) {
+    refreshInFlight = fetch(`${BASE_URL}/api/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+      credentials: "include",
+    })
+      .then((response) => response.ok)
+      .catch(() => false)
+      .finally(() => {
+        refreshInFlight = null;
+      });
+  }
+  return refreshInFlight;
+};
+
+const clearStoredUser = () => {
+  try {
+    if (localStorage.getItem("userInfo")) {
+      localStorage.removeItem("userInfo");
+      window.dispatchEvent(new Event("auth:changed"));
+    }
+  } catch {
+    // Storage may be unavailable in restricted browser contexts.
+  }
+};
 
 const parseErrorMessage = async (response) => {
   try {
@@ -13,7 +51,11 @@ const parseErrorMessage = async (response) => {
   return `Request failed (${response.status})`;
 };
 
-const request = async (method, endpoint, { body, params, headers } = {}) => {
+const request = async (
+  method,
+  endpoint,
+  { body, params, headers, skipAuthRefresh = false } = {},
+) => {
   const fullEndpoint = endpoint.startsWith("/api")
     ? endpoint
     : `/api${endpoint}`;
@@ -38,6 +80,22 @@ const request = async (method, endpoint, { body, params, headers } = {}) => {
     body: body !== undefined ? JSON.stringify(body) : undefined,
     credentials: "include",
   });
+
+  if (
+    response.status === 401 &&
+    !skipAuthRefresh &&
+    !endpointsWithoutRefreshRetry.has(fullEndpoint)
+  ) {
+    if (await refreshSession()) {
+      return request(method, endpoint, {
+        body,
+        params,
+        headers,
+        skipAuthRefresh: true,
+      });
+    }
+    clearStoredUser();
+  }
 
   if (!response.ok) {
     const message = await parseErrorMessage(response);

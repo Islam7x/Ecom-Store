@@ -34,12 +34,15 @@ When a request fails validation, the system logs:
 
 The system automatically detects and logs suspicious patterns:
 
-| Pattern                   | Reason          | Example                          |
-| ------------------------- | --------------- | -------------------------------- |
-| `<script>`, `javascript:` | XSS Attempt     | `<script>alert('xss')</script>`  |
-| `UNION SELECT`, `INSERT`  | SQL Injection   | `'; DROP TABLE users--`          |
-| `$where`, `$regex`        | NoSQL Injection | `{$where: "this.pass == 'abc'"}` |
-| `../`, `etc/passwd`       | Path Traversal  | `../../etc/passwd`               |
+| Pattern                                                          | Reason          | Example                          |
+| ---------------------------------------------------------------- | --------------- | -------------------------------- |
+| `<script>`, `javascript:`, inline `on*=` handlers                | XSS Attempt     | `<script>alert('xss')</script>`  |
+| `UNION SELECT ...`, `SELECT ... FROM ...`, `DROP TABLE ...` etc. | SQL Injection   | `'; DROP TABLE users--`          |
+| `$where`, `db.collection(...)`, `db.eval(...)`                   | NoSQL Injection | `{$where: "this.pass == 'abc'"}` |
+
+Nested objects and arrays (for example address fields or checkout items) are
+scanned recursively, and URL-like fields (`picture`, `image`, `url`, `link`,
+`avatar`, `thumbnail`) are skipped to avoid false positives.
 
 **Example Log Output:**
 
@@ -118,10 +121,10 @@ LOG_VALIDATION_METRICS=false
 
 ### View Validation Metrics
 
-Access the validation metrics endpoint:
+Access the validation metrics endpoint (admin session required):
 
 ```bash
-curl http://localhost:5000/api/admin/metrics/validation
+curl -b cookies.txt http://localhost:5000/api/admin/metrics/validation
 ```
 
 Response:
@@ -227,19 +230,20 @@ curl -X POST http://localhost:5000/api/auth/register \
 ### Example 3: XSS Attack Attempt
 
 ```bash
-# XSS attempt
-curl -X POST http://localhost:5000/api/orders \
+# XSS attempt (names are checked before Joi strips unknown fields)
+curl -X POST http://localhost:5000/api/auth/register \
   -H "Content-Type: application/json" \
-  -d '{"items":[{"id":"1","quantity":"<script>alert(1)</script>"}]}'
+  -d '{"name":"<script>alert(1)</script>","email":"user@example.com","password":"securePass123"}'
 
 # Log output:
-# [SUSPICIOUS_INPUT] 2026-06-12T10:45:10.789Z Field: quantity, Reason: XSS attempt, User: anonymous, IP: 192.168.1.1
+# [SUSPICIOUS_INPUT] 2026-06-12T10:45:10.789Z Field: name, Reason: XSS attempt, User: anonymous, IP: 192.168.1.1
+# Response: 400 {"message":"Invalid input detected"}
 ```
 
 ### Example 4: View Metrics
 
 ```bash
-curl http://localhost:5000/api/admin/metrics/validation | jq .
+curl -b cookies.txt http://localhost:5000/api/admin/metrics/validation | jq .
 
 # Output:
 {
@@ -282,8 +286,8 @@ curl http://localhost:5000/api/admin/metrics/validation | jq .
 ### Performance Impact
 
 - Minimal overhead (<1ms per request)
-- Regex-based pattern detection is cached
-- Metrics are computed on-demand
+- Pattern detection is regex-based over request values
+- Metrics are computed on-demand in memory
 
 ## Integration with Monitoring Tools
 
@@ -293,12 +297,8 @@ Logs automatically appear in Render Dashboard → Logs tab.
 
 ### External Monitoring
 
-Configure in Render environment:
-
-```bash
-# Send logs to external service
-LOG_AGGREGATION_URL=https://logs.example.com/api/logs
-```
+Forward stdout logs from your host (Render, Docker, etc.) to your log aggregation
+service. The server does not push logs to an external endpoint directly.
 
 ### Local Development
 
@@ -310,7 +310,7 @@ npm run dev 2>&1 | tee server.log
 
 ## Related Files
 
-- [server/middleware/validationLogger.js](../server/middleware/validationLogger.js) — Logging implementation
-- [server/middleware/validate.js](../server/middleware/validate.js) — Validation middleware
-- [server/middleware/errorHandler.js](../server/middleware/errorHandler.js) — Error handling
-- [server/.env.example](../server/.env.example) — Environment configuration
+- [server/middleware/validationLogger.js](server/middleware/validationLogger.js) — Logging implementation
+- [server/middleware/validate.js](server/middleware/validate.js) — Validation middleware
+- [server/middleware/errorHandler.js](server/middleware/errorHandler.js) — Error handling
+- [server/.env.example](server/.env.example) — Environment configuration

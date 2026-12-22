@@ -2,7 +2,7 @@
 
 ## Summary
 
-Applied MongoDB transaction principle to 3 critical features where **multiple documents must succeed or fail together**.
+MongoDB transactions are used for critical operations where **multiple documents must succeed or fail together**. On a standalone database the helper safely falls back to sequential execution.
 
 ---
 
@@ -26,20 +26,27 @@ Applied MongoDB transaction principle to 3 critical features where **multiple do
 - **Why:** Delete + reassign default must be atomic
 - **Benefit:** User always has a default address
 
-### 4. **Transaction Helper** → New Utility ✅
+### 4. **Payment Completion** → Transactional ✅
+
+- **File:** `server/controllers/webhookController.js`
+- **Why:** Order status update + coupon redemption must be atomic
+- **Benefit:** Coupon counts stay consistent with paid orders
+
+### 5. **Transaction Helper** → Utility ✅
 
 - **File:** `server/lib/transactionHelper.js`
-- **Features:** Clean wrapper around Mongoose sessions
+- **Features:** Clean wrapper around Mongoose sessions with fallback on standalone MongoDB
 
 ---
 
 ## What Didn't Change (No Transactions Needed)
 
-❌ User registration/login → Single document  
-❌ Payment success webhook → Single document  
+These operations touch a single document and are already atomic:
+
+❌ User registration/login → Single User document  
 ❌ Product queries → Read-only  
-❌ Address CRUD (except delete) → Single document  
-❌ Google auth → Single document
+❌ Address create/update (except delete) → Single Address document  
+❌ Google auth → Single User document
 
 ---
 
@@ -108,6 +115,7 @@ npm test
 ## Deployment Prerequisites
 
 ✅ MongoDB 4.0+ (supports transactions)  
-✅ Replica set enabled (production standard)  
+✅ Replica set recommended for production (single-node replica set is enough)  
+✅ Without transactions the helper logs a warning and runs sequentially  
 ✅ No code changes needed for client  
 ✅ No database migrations required

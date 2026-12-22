@@ -16,7 +16,9 @@ const ProductFilters = ({
     <div className="flex flex-col gap-8 rounded-2xl bg-white p-6 shadow-sm border border-[#e5e1e9]">
       {/* Sort Section */}
       <div>
-        <h3 className="text-sm font-bold uppercase tracking-wide text-[#777682] mb-3">Sort By</h3>
+        <h3 className="text-sm font-bold uppercase tracking-wide text-[#777682] mb-3">
+          Sort By
+        </h3>
         <select
           value={sort}
           onChange={(e) => onSortChange(e.target.value)}
@@ -33,7 +35,9 @@ const ProductFilters = ({
 
       {/* Categories Section */}
       <div>
-        <h3 className="text-sm font-bold uppercase tracking-wide text-[#777682] mb-3">Categories</h3>
+        <h3 className="text-sm font-bold uppercase tracking-wide text-[#777682] mb-3">
+          Categories
+        </h3>
         <div className="flex flex-col gap-2">
           <button
             onClick={() => onCategoryChange("")}
@@ -67,10 +71,14 @@ const ProductFilters = ({
 
       {/* Price Section */}
       <div>
-        <h3 className="text-sm font-bold uppercase tracking-wide text-[#777682] mb-3">Price Range</h3>
+        <h3 className="text-sm font-bold uppercase tracking-wide text-[#777682] mb-3">
+          Price Range
+        </h3>
         <div className="flex items-center gap-3">
           <div className="flex-1">
-            <label className="text-xs text-[#777682] font-semibold mb-1 block">Min ($)</label>
+            <label className="text-xs text-[#777682] font-semibold mb-1 block">
+              Min ($)
+            </label>
             <input
               type="number"
               min="0"
@@ -82,7 +90,9 @@ const ProductFilters = ({
           </div>
           <span className="text-[#c8c5d3] mt-5 font-bold">-</span>
           <div className="flex-1">
-            <label className="text-xs text-[#777682] font-semibold mb-1 block">Max ($)</label>
+            <label className="text-xs text-[#777682] font-semibold mb-1 block">
+              Max ($)
+            </label>
             <input
               type="number"
               min="0"
@@ -95,7 +105,10 @@ const ProductFilters = ({
         </div>
       </div>
 
-      {(selectedCategory !== "" || minPrice !== "" || maxPrice !== "" || sort !== "newest") && (
+      {(selectedCategory !== "" ||
+        minPrice !== "" ||
+        maxPrice !== "" ||
+        sort !== "newest") && (
         <button
           onClick={onClearFilters}
           className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-[#c8c5d3] py-2.5 text-sm font-bold text-[#474651] transition hover:bg-[#ffdad6]/40 hover:text-[#ba1a1a] hover:border-[#ba1a1a]/30 cursor-pointer"

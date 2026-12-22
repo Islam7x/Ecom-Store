@@ -70,9 +70,9 @@ const checkRedis = async () => {
     if (!redis) {
       return new HealthCheckResult(
         "redis",
-        false,
+        true,
         Date.now() - startTime,
-        "Not configured",
+        "Not configured (optional)",
       );
     }
 

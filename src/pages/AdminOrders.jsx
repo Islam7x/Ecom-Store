@@ -1,10 +1,27 @@
 // src/pages/AdminOrders.jsx
 import { useCallback, useEffect, useState } from "react";
+import { X } from "lucide-react";
 import AdminLayout from "../components/admin/AdminLayout";
 import AdminTable from "../components/admin/AdminTable";
+import ConfirmDialog from "../components/admin/ConfirmDialog";
 import { API } from "../lib/api";
+import { useNotification } from "../hooks/useNotification";
+import { formatMoney } from "../lib/format";
+
+const STATUS_TRANSITIONS = {
+  pending: [],
+  paid: ["shipped"],
+  shipped: ["delivered"],
+  delivered: [],
+  cancelled: [],
+};
 
 export default function AdminOrders() {
+  const {
+    success: notifySuccess,
+    warning: notifyWarning,
+    error: notifyError,
+  } = useNotification();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
@@ -13,6 +30,9 @@ export default function AdminOrders() {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [showDetails, setShowDetails] = useState(false);
   const [newStatus, setNewStatus] = useState("");
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [updating, setUpdating] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(null);
 
   const fetchOrders = useCallback(async () => {
     try {
@@ -24,14 +44,14 @@ export default function AdminOrders() {
           status: statusFilter || undefined,
         },
       });
-      setOrders(response.data.orders);
-      setTotalPages(response.data.pages);
+      setOrders(response.data.orders || []);
+      setTotalPages(response.data.pages || 1);
     } catch (error) {
-      console.error("Failed to fetch orders:", error);
+      notifyError(error.message || "Failed to fetch orders");
     } finally {
       setLoading(false);
     }
-  }, [currentPage, statusFilter]);
+  }, [currentPage, statusFilter, notifyError]);
 
   useEffect(() => {
     const timeoutId = setTimeout(fetchOrders, 0);
@@ -39,44 +59,60 @@ export default function AdminOrders() {
   }, [fetchOrders]);
 
   const handleViewDetails = async (order) => {
+    setDetailLoading(true);
+    setShowDetails(true);
     try {
       const response = await API.get(`/admin/orders/${order._id}`);
       setSelectedOrder(response.data);
       setNewStatus(response.data.status);
-      setShowDetails(true);
     } catch (error) {
-      console.error("Failed to fetch order details:", error);
+      setShowDetails(false);
+      notifyError(error.message || "Failed to fetch order details");
+    } finally {
+      setDetailLoading(false);
     }
   };
 
+  const closeDetails = () => {
+    setShowDetails(false);
+    setSelectedOrder(null);
+    setNewStatus("");
+  };
+
   const handleStatusUpdate = async () => {
-    if (newStatus === selectedOrder.status) {
-      alert("Please select a different status");
+    if (!selectedOrder || newStatus === selectedOrder.status) {
+      notifyWarning("Please select a different status");
       return;
     }
 
+    setUpdating(true);
     try {
       await API.put(`/admin/orders/${selectedOrder._id}/status`, {
         status: newStatus,
       });
-      setShowDetails(false);
-      setSelectedOrder(null);
+      notifySuccess(`Order marked as ${newStatus}`);
+      closeDetails();
       fetchOrders();
     } catch (error) {
-      console.error("Failed to update order status:", error);
+      notifyError(error.message || "Failed to update order status");
+    } finally {
+      setUpdating(false);
     }
   };
 
-  const handleCancelOrder = async (orderId) => {
-    if (window.confirm("Are you sure you want to cancel this order?")) {
-      try {
-        await API.delete(`/admin/orders/${orderId}`);
-        setShowDetails(false);
-        setSelectedOrder(null);
-        fetchOrders();
-      } catch (error) {
-        console.error("Failed to cancel order:", error);
-      }
+  const handleCancelOrder = async () => {
+    if (!confirmCancel) return;
+    setUpdating(true);
+    try {
+      await API.delete(`/admin/orders/${confirmCancel._id}`);
+      notifySuccess("Checkout reservation cancelled and stock released");
+      setConfirmCancel(null);
+      closeDetails();
+      fetchOrders();
+    } catch (error) {
+      notifyError(error.message || "Failed to cancel order");
+    } finally {
+      setUpdating(false);
     }
   };
 
@@ -91,24 +127,15 @@ export default function AdminOrders() {
     return colors[status] || "bg-gray-100 text-gray-800";
   };
 
-  const getValidTransitions = (status) => {
-    const transitions = {
-      pending: ["paid", "cancelled"],
-      paid: ["shipped", "cancelled"],
-      shipped: ["delivered"],
-      delivered: [],
-      cancelled: [],
-    };
-    return transitions[status] || [];
-  };
+  const getValidTransitions = (status) => STATUS_TRANSITIONS[status] || [];
 
   return (
     <AdminLayout>
       {/* Header */}
-      <div className="flex justify-between items-center mb-8">
+      <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Orders</h1>
-          <p className="text-gray-600 mt-1">Manage and track customer orders</p>
+          <p className="mt-1 text-gray-600">Manage and track customer orders</p>
         </div>
       </div>
 
@@ -120,7 +147,7 @@ export default function AdminOrders() {
             setStatusFilter(e.target.value);
             setCurrentPage(1);
           }}
-          className="px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
         >
           <option value="">All Orders</option>
           <option value="pending">Pending</option>
@@ -143,14 +170,14 @@ export default function AdminOrders() {
           {
             key: "total",
             label: "Total",
-            render: (v) => `$${v.toFixed(2)}`,
+            render: (v) => formatMoney(v),
           },
           {
             key: "status",
             label: "Status",
             render: (v) => (
               <span
-                className={`px-3 py-1 rounded-full text-xs font-semibold ${getStatusColor(v)}`}
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusColor(v)}`}
               >
                 {v}
               </span>
@@ -172,7 +199,7 @@ export default function AdminOrders() {
         <button
           onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
           disabled={currentPage === 1}
-          className="px-4 py-2 rounded-lg bg-white text-gray-900 disabled:opacity-50"
+          className="rounded-lg bg-white px-4 py-2 text-gray-900 disabled:opacity-50"
         >
           Previous
         </button>
@@ -182,152 +209,249 @@ export default function AdminOrders() {
         <button
           onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
           disabled={currentPage === totalPages}
-          className="px-4 py-2 rounded-lg bg-white text-gray-900 disabled:opacity-50"
+          className="rounded-lg bg-white px-4 py-2 text-gray-900 disabled:opacity-50"
         >
           Next
         </button>
       </div>
 
       {/* Details Modal */}
-      {showDetails && selectedOrder && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">
-              Order #{selectedOrder._id.toString().slice(-8).toUpperCase()}
-            </h2>
-
-            {/* Order Info */}
-            <div className="bg-gray-50 rounded-lg p-4 mb-6">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-gray-600">Customer</p>
-                  <p className="font-semibold text-gray-900">
-                    {selectedOrder.user?.name}
-                  </p>
-                  <p className="text-sm text-gray-600">
-                    {selectedOrder.user?.email}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600">Total</p>
-                  <p className="text-2xl font-bold text-gray-900">
-                    ${selectedOrder.total.toFixed(2)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600">Date</p>
-                  <p className="font-semibold text-gray-900">
-                    {new Date(selectedOrder.createdAt).toLocaleDateString()}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600">Current Status</p>
-                  <p
-                    className={`font-semibold px-3 py-1 rounded-full text-sm inline-block ${getStatusColor(selectedOrder.status)}`}
-                  >
-                    {selectedOrder.status}
-                  </p>
-                </div>
+      {showDetails && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Order details"
+        >
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white p-6 shadow-lg">
+            {detailLoading || !selectedOrder ? (
+              <div className="py-16 text-center text-gray-500">
+                Loading order details...
               </div>
-            </div>
-
-            {/* Items */}
-            <div className="mb-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-3">
-                Items
-              </h3>
-              <div className="space-y-2">
-                {selectedOrder.items.map((item, idx) => (
-                  <div
-                    key={idx}
-                    className="flex justify-between bg-gray-50 p-3 rounded"
+            ) : (
+              <>
+                <div className="mb-4 flex items-start justify-between">
+                  <h2 className="text-2xl font-bold text-gray-900">
+                    Order #
+                    {selectedOrder._id.toString().slice(-8).toUpperCase()}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={closeDetails}
+                    aria-label="Close order details"
+                    className="rounded-lg p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-900"
                   >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+
+                {/* Order Info */}
+                <div className="mb-6 rounded-lg bg-gray-50 p-4">
+                  <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <p className="font-medium text-gray-900">{item.name}</p>
+                      <p className="text-sm text-gray-600">Customer</p>
+                      <p className="font-semibold text-gray-900">
+                        {selectedOrder.user?.name}
+                      </p>
                       <p className="text-sm text-gray-600">
-                        Qty: {item.quantity}
+                        {selectedOrder.user?.email}
                       </p>
                     </div>
-                    <p className="font-semibold text-gray-900">
-                      ${(item.price * item.quantity).toFixed(2)}
-                    </p>
+                    <div>
+                      <p className="text-sm text-gray-600">Total</p>
+                      <p className="text-2xl font-bold text-gray-900">
+                        {formatMoney(selectedOrder.total)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-600">Date</p>
+                      <p className="font-semibold text-gray-900">
+                        {new Date(selectedOrder.createdAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-600">Current Status</p>
+                      <p
+                        className={`inline-block rounded-full px-3 py-1 text-sm font-semibold ${getStatusColor(selectedOrder.status)}`}
+                      >
+                        {selectedOrder.status}
+                      </p>
+                    </div>
                   </div>
-                ))}
-              </div>
-            </div>
+                </div>
 
-            {/* Shipping Address */}
-            <div className="mb-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-3">
-                Shipping Address
-              </h3>
-              <div className="bg-gray-50 p-4 rounded">
-                <p className="text-gray-900">
-                  {selectedOrder.shippingAddress.address}
-                </p>
-                <p className="text-gray-900">
-                  {selectedOrder.shippingAddress.city},{" "}
-                  {selectedOrder.shippingAddress.state}{" "}
-                  {selectedOrder.shippingAddress.zipcode}
-                </p>
-                <p className="text-gray-900">
-                  {selectedOrder.shippingAddress.country}
-                </p>
-              </div>
-            </div>
+                {/* Items */}
+                <div className="mb-6">
+                  <h3 className="mb-3 text-lg font-semibold text-gray-900">
+                    Items
+                  </h3>
+                  <div className="space-y-2">
+                    {(selectedOrder.items || []).map((item, idx) => (
+                      <div
+                        key={idx}
+                        className="flex justify-between rounded bg-gray-50 p-3"
+                      >
+                        <div>
+                          <p className="font-medium text-gray-900">
+                            {item.name}
+                          </p>
+                          <p className="text-sm text-gray-600">
+                            {item.quantity} × {formatMoney(item.price)}
+                          </p>
+                        </div>
+                        <p className="font-semibold text-gray-900">
+                          {formatMoney(item.price * item.quantity)}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
 
-            {/* Status Update */}
-            {getValidTransitions(selectedOrder.status).length > 0 && (
-              <div className="mb-6">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Update Status
-                </label>
-                <select
-                  value={newStatus}
-                  onChange={(e) => setNewStatus(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value={selectedOrder.status}>
-                    {selectedOrder.status}
-                  </option>
-                  {getValidTransitions(selectedOrder.status).map((status) => (
-                    <option key={status} value={status}>
-                      {status}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+                {/* Totals */}
+                <div className="mb-6 rounded-lg bg-gray-50 p-4 text-sm">
+                  <div className="flex justify-between py-1 text-gray-600">
+                    <span>Subtotal</span>
+                    <span>{formatMoney(selectedOrder.subtotal)}</span>
+                  </div>
+                  {selectedOrder.discount > 0 && (
+                    <div className="flex justify-between py-1 font-medium text-green-700">
+                      <span>
+                        Discount
+                        {selectedOrder.couponCode
+                          ? ` (${selectedOrder.couponCode})`
+                          : ""}
+                      </span>
+                      <span>-{formatMoney(selectedOrder.discount)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between py-1 text-gray-600">
+                    <span>Shipping</span>
+                    <span>{formatMoney(selectedOrder.shippingCost)}</span>
+                  </div>
+                  <div className="flex justify-between py-1 text-gray-600">
+                    <span>Tax</span>
+                    <span>{formatMoney(selectedOrder.tax)}</span>
+                  </div>
+                  <div className="mt-1 flex justify-between border-t border-gray-200 pt-2 text-base font-bold text-gray-900">
+                    <span>Total</span>
+                    <span>{formatMoney(selectedOrder.total)}</span>
+                  </div>
+                </div>
 
-            {/* Actions */}
-            <div className="flex gap-3 pt-4 border-t">
-              <button
-                onClick={() => setShowDetails(false)}
-                className="flex-1 px-4 py-2 rounded-lg bg-gray-200 text-gray-900 hover:bg-gray-300"
-              >
-                Close
-              </button>
-              {newStatus !== selectedOrder.status && (
-                <button
-                  onClick={handleStatusUpdate}
-                  className="flex-1 px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700"
-                >
-                  Update Status
-                </button>
-              )}
-              {selectedOrder.status !== "delivered" &&
-                selectedOrder.status !== "cancelled" && (
-                  <button
-                    onClick={() => handleCancelOrder(selectedOrder._id)}
-                    className="flex-1 px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700"
-                  >
-                    Cancel Order
-                  </button>
+                {/* Shipping Address */}
+                {selectedOrder.shippingAddress && (
+                  <div className="mb-6">
+                    <h3 className="mb-3 text-lg font-semibold text-gray-900">
+                      Shipping Address
+                    </h3>
+                    <div className="rounded bg-gray-50 p-4 text-sm text-gray-900">
+                      <p className="font-semibold">
+                        {selectedOrder.shippingAddress.fullName}
+                      </p>
+                      <p>
+                        {selectedOrder.shippingAddress.street}
+                        {selectedOrder.shippingAddress.building
+                          ? `, Building ${selectedOrder.shippingAddress.building}`
+                          : ""}
+                      </p>
+                      <p>
+                        {[
+                          selectedOrder.shippingAddress.cityArea,
+                          selectedOrder.shippingAddress.district,
+                          selectedOrder.shippingAddress.governorate,
+                        ]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </p>
+                      {selectedOrder.shippingAddress.landmark && (
+                        <p className="text-gray-600">
+                          Landmark: {selectedOrder.shippingAddress.landmark}
+                        </p>
+                      )}
+                      <p className="mt-1">
+                        {selectedOrder.shippingAddress.mobile}
+                      </p>
+                      {selectedOrder.shippingAddress.addressType && (
+                        <p className="mt-1 capitalize text-gray-600">
+                          {selectedOrder.shippingAddress.addressType}
+                        </p>
+                      )}
+                    </div>
+                  </div>
                 )}
-            </div>
+
+                {/* Status Update */}
+                {getValidTransitions(selectedOrder.status).length > 0 && (
+                  <div className="mb-6">
+                    <label
+                      htmlFor="order-status"
+                      className="mb-2 block text-sm font-medium text-gray-700"
+                    >
+                      Update Status
+                    </label>
+                    <select
+                      id="order-status"
+                      value={newStatus}
+                      onChange={(e) => setNewStatus(e.target.value)}
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value={selectedOrder.status}>
+                        {selectedOrder.status}
+                      </option>
+                      {getValidTransitions(selectedOrder.status).map(
+                        (status) => (
+                          <option key={status} value={status}>
+                            {status}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  </div>
+                )}
+
+                {/* Actions */}
+                <div className="flex gap-3 border-t pt-4">
+                  <button
+                    onClick={closeDetails}
+                    disabled={updating}
+                    className="flex-1 rounded-lg bg-gray-200 px-4 py-2 text-gray-900 hover:bg-gray-300 disabled:opacity-60"
+                  >
+                    Close
+                  </button>
+                  {newStatus !== selectedOrder.status && (
+                    <button
+                      onClick={handleStatusUpdate}
+                      disabled={updating}
+                      className="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-60"
+                    >
+                      {updating ? "Updating..." : "Update Status"}
+                    </button>
+                  )}
+                  {selectedOrder.status === "pending" && (
+                    <button
+                      onClick={() => setConfirmCancel(selectedOrder)}
+                      disabled={updating}
+                      className="flex-1 rounded-lg bg-red-600 px-4 py-2 text-white hover:bg-red-700 disabled:opacity-60"
+                    >
+                      Cancel Reservation
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmCancel)}
+        title="Cancel checkout reservation?"
+        message="This releases the reserved stock and marks the pending order as cancelled. This cannot be undone."
+        confirmLabel="Cancel reservation"
+        busy={updating}
+        onConfirm={handleCancelOrder}
+        onCancel={() => setConfirmCancel(null)}
+      />
     </AdminLayout>
   );
 }

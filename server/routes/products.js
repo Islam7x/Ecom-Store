@@ -21,7 +21,8 @@ router.get(
 // Cache categories for 1 hour (3600 seconds)
 router.get(
   "/categories",
-  (req, res, next) => cacheMiddleware("products:categories", 3600)(req, res, next),
+  (req, res, next) =>
+    cacheMiddleware("products:categories", 3600)(req, res, next),
   asyncHandler(ctrl.getCategories),
 );
 

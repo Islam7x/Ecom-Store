@@ -29,7 +29,16 @@ describe("Auth Endpoints", () => {
     expect(res.body.email).toBe(testUser.email);
     expect(res.body.name).toBe(testUser.name);
     expect(res.body).not.toHaveProperty("password");
-    expect(res.headers["set-cookie"]).toBeDefined();
+    expect(
+      res.headers["set-cookie"].some((cookie) =>
+        cookie.startsWith("accessToken="),
+      ),
+    ).toBe(true);
+    expect(
+      res.headers["set-cookie"].some((cookie) =>
+        cookie.startsWith("refreshToken="),
+      ),
+    ).toBe(true);
   });
 
   test("POST /api/auth/register -> Should fail if email already exists", async () => {
@@ -52,7 +61,16 @@ describe("Auth Endpoints", () => {
       .expect(200);
 
     expect(res.body.email).toBe(testUser.email);
-    expect(res.headers["set-cookie"]).toBeDefined();
+    expect(
+      res.headers["set-cookie"].some((cookie) =>
+        cookie.startsWith("accessToken="),
+      ),
+    ).toBe(true);
+    expect(
+      res.headers["set-cookie"].some((cookie) =>
+        cookie.startsWith("refreshToken="),
+      ),
+    ).toBe(true);
   });
 
   test("POST /api/auth/login -> Should fail with wrong password", async () => {
@@ -64,12 +82,70 @@ describe("Auth Endpoints", () => {
       .expect(401);
   });
 
-  test("POST /api/auth/logout -> Should clear auth cookie", async () => {
-    const res = await request(app)
-      .post("/api/auth/logout")
+  test("POST /api/auth/refresh -> rotates the refresh token", async () => {
+    await User.create(testUser);
+    const loginRes = await request(app)
+      .post("/api/auth/login")
+      .send({ email: testUser.email, password: testUser.password });
+    const originalRefreshCookie = loginRes.headers["set-cookie"]
+      .find((cookie) => cookie.startsWith("refreshToken="))
+      .split(";")[0];
+
+    const refreshRes = await request(app)
+      .post("/api/auth/refresh")
+      .set("Cookie", originalRefreshCookie)
       .expect(200);
 
-    expect(res.headers["set-cookie"][0]).toContain("token=;");
+    const nextRefreshCookie = refreshRes.headers["set-cookie"]
+      .find((cookie) => cookie.startsWith("refreshToken="))
+      .split(";")[0];
+    expect(nextRefreshCookie).not.toBe(originalRefreshCookie);
+
+    await request(app)
+      .post("/api/auth/refresh")
+      .set("Cookie", originalRefreshCookie)
+      .expect(401);
+
+    const meRes = await request(app)
+      .get("/api/auth/me")
+      .set(
+        "Cookie",
+        refreshRes.headers["set-cookie"]
+          .find((cookie) => cookie.startsWith("accessToken="))
+          .split(";")[0],
+      )
+      .expect(200);
+    expect(meRes.body.email).toBe(testUser.email);
+  });
+
+  test("DELETE /api/auth/refresh -> revokes the session and clears auth cookies", async () => {
+    await User.create(testUser);
+    const loginRes = await request(app)
+      .post("/api/auth/login")
+      .send({ email: testUser.email, password: testUser.password });
+    const refreshCookie = loginRes.headers["set-cookie"]
+      .find((cookie) => cookie.startsWith("refreshToken="))
+      .split(";")[0];
+
+    const res = await request(app)
+      .delete("/api/auth/refresh")
+      .set("Cookie", refreshCookie)
+      .expect(200);
+
+    expect(
+      res.headers["set-cookie"].some((cookie) =>
+        cookie.startsWith("accessToken=;"),
+      ),
+    ).toBe(true);
+    expect(
+      res.headers["set-cookie"].some((cookie) =>
+        cookie.startsWith("refreshToken=;"),
+      ),
+    ).toBe(true);
+    await request(app)
+      .post("/api/auth/refresh")
+      .set("Cookie", refreshCookie)
+      .expect(401);
   });
 
   test("GET /api/auth/me -> Should return user profile when authenticated", async () => {

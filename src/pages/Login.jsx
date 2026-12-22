@@ -103,6 +103,16 @@ const Login = ({ heading }) => {
           onChange={(e) => setPassword(e.target.value)}
           className="w-full rounded-xl border border-[#e5e1e9] bg-[#f6f2fa] px-4 py-3 outline-none focus:ring-2 focus:ring-[#1a146b]"
         />
+        {!isSignup && (
+          <div className="-mt-2 text-right">
+            <Link
+              to="/forgot-password"
+              className="text-sm font-semibold text-[#1a146b] hover:text-[#006b5f]"
+            >
+              Forgot password?
+            </Link>
+          </div>
+        )}
         <button
           type="submit"
           disabled={submitting}

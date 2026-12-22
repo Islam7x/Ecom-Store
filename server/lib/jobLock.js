@@ -9,7 +9,7 @@ async function withJobLock(jobName, ttlMs, work) {
   const lockedUntil = new Date(now.getTime() + ttlMs);
   const owner = `${process.pid}-${Math.random().toString(36).slice(2, 10)}`;
 
-  let claimed = false;
+  let claimed;
   try {
     await JobLock.create({ _id: jobName, lockedUntil, owner });
     claimed = true;

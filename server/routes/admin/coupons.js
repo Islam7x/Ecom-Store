@@ -21,10 +21,9 @@ const couponSchema = Joi.object({
   isActive: Joi.boolean().optional(),
 });
 
-const updateSchema = couponSchema.fork(
-  ["code", "type", "value"],
-  (schema) => schema.optional(),
-).min(1);
+const updateSchema = couponSchema
+  .fork(["code", "type", "value"], (schema) => schema.optional())
+  .min(1);
 
 router.use(protect, requireAdmin);
 router.get("/", asyncHandler(ctrl.listCoupons));

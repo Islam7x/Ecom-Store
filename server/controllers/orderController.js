@@ -39,11 +39,10 @@ exports.getOrderById = async (req, res) => {
   }
 
   // Only the order owner or an admin can view it
-  if (
-    order.user.toString() !== req.user._id.toString() &&
-    !req.user.isAdmin
-  ) {
-    return res.status(403).json({ message: "Not authorized to view this order" });
+  if (order.user.toString() !== req.user._id.toString() && !req.user.isAdmin) {
+    return res
+      .status(403)
+      .json({ message: "Not authorized to view this order" });
   }
 
   res.json(order);

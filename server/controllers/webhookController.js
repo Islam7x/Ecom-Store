@@ -7,6 +7,7 @@ const { withTransaction, withSession } = require("../lib/transactionHelper");
 const logger = require("../lib/logger");
 const { sendMail } = require("../lib/mailer");
 const User = require("../models/User");
+const StoreSettings = require("../models/Setting");
 
 const verifyStripeEvent = (req) => {
   const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -146,13 +147,13 @@ async function handleCheckoutCompleted(session) {
     return;
   }
 
-  await Cart.findOneAndUpdate(
-    { user: order.user },
-    { $set: { items: [] } },
-  );
+  await Cart.findOneAndUpdate({ user: order.user }, { $set: { items: [] } });
 
-  const customer = await User.findById(order.user).select("email name").lean();
-  if (customer?.email) {
+  const [customer, settings] = await Promise.all([
+    User.findById(order.user).select("email name").lean(),
+    StoreSettings.findOne({ key: "store" }).select("notifications").lean(),
+  ]);
+  if (customer?.email && settings?.notifications?.emailOnNewOrder !== false) {
     await sendMail({
       to: customer.email,
       subject: `Order ${order._id} confirmed`,
@@ -197,3 +198,9 @@ async function handleCheckoutExpired(
     });
   }
 }
+
+module.exports = {
+  handleStripeWebhook: exports.handleStripeWebhook,
+  handleCheckoutCompleted,
+  handleCheckoutExpired,
+};

@@ -72,7 +72,9 @@ describe("Checkout Endpoints", () => {
     expect(updatedProd.stock).toBe(3);
 
     // Pending Order should be created in DB
-    const order = await Order.findOne({ stripeSessionId: "cs_test_session_id" });
+    const order = await Order.findOne({
+      stripeSessionId: "cs_test_session_id",
+    });
     expect(order).toBeDefined();
     expect(order.status).toBe("pending");
     expect(order.items[0].quantity).toBe(2);
@@ -148,9 +150,9 @@ describe("Checkout Endpoints", () => {
         .send(requestBody),
     ]);
 
-    expect(responses.filter((response) => response.status === 200)).toHaveLength(
-      1,
-    );
+    expect(
+      responses.filter((response) => response.status === 200),
+    ).toHaveLength(1);
     expect(
       responses
         .filter((response) => response.status !== 200)

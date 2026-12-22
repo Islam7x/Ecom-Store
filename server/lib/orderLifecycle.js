@@ -3,6 +3,7 @@ const Product = require("../models/Product");
 const Coupon = require("../models/Coupon");
 const logger = require("./logger");
 const { withTransaction, withSession } = require("./transactionHelper");
+const { invalidateCache } = require("../middleware/cache");
 
 const REVENUE_ORDER_STATUSES = ["paid", "shipped", "delivered"];
 
@@ -19,7 +20,7 @@ const statusEvent = (status, actor, note) => ({
  * reservation sweeper cannot release the same stock twice.
  */
 async function cancelPendingOrder(orderId, { actor = "system", note } = {}) {
-  return withTransaction(async (session) => {
+  const order = await withTransaction(async (session) => {
     const order = await Order.findOneAndUpdate(
       { _id: orderId, status: "pending" },
       {
@@ -61,6 +62,11 @@ async function cancelPendingOrder(orderId, { actor = "system", note } = {}) {
 
     return order;
   });
+
+  if (order) {
+    await invalidateCache("products:*");
+  }
+  return order;
 }
 
 /** Release reservations whose hosted payment session has expired. */

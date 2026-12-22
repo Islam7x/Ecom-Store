@@ -40,8 +40,7 @@ UserSchema.pre("save", async function () {
   if (!this.isModified("password")) return;
   if (this.password) {
     const rounds = Number(
-      process.env.BCRYPT_ROUNDS ||
-        (process.env.NODE_ENV === "test" ? 4 : 12),
+      process.env.BCRYPT_ROUNDS || (process.env.NODE_ENV === "test" ? 4 : 12),
     );
     this.password = await bcrypt.hash(this.password, rounds);
   }

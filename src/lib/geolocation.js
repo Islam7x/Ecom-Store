@@ -46,7 +46,9 @@ const reverseGeocode = async (lat, lng) => {
   });
 
   if (!response.ok) {
-    throw new Error("Could not resolve your location. Please enter it manually.");
+    throw new Error(
+      "Could not resolve your location. Please enter it manually.",
+    );
   }
 
   return response.json();
@@ -83,7 +85,8 @@ export const detectDeliveryLocation = async () => {
     governorate = resolveGovernorate(
       address.state || address.region || nearest.governorate,
     );
-    district = address.suburb || address.neighbourhood || address.district || "";
+    district =
+      address.suburb || address.neighbourhood || address.district || "";
     street = [address.road, address.pedestrian].filter(Boolean).join(", ");
   } catch {
     // Nearest-city fallback is still useful when reverse geocoding fails.

@@ -87,8 +87,8 @@ The main dashboard provides:
 
 - **Update Order Status**
   - Validated state transitions:
-    - pending → paid, cancelled
-    - paid → shipped, cancelled
+    - pending → cancelled (or DELETE to release the reservation)
+    - paid → shipped (payment for pending orders is confirmed only by Stripe webhook)
     - shipped → delivered
     - delivered & cancelled → locked
   - Prevents invalid status changes
@@ -146,15 +146,17 @@ Configuration options for:
   - Phone number
   - Physical address
 
-- **Business Settings:**
-  - Tax rate
-  - Standard shipping cost
-  - Minimum order value
+- **Inventory:**
+  - Low-stock threshold used by dashboard alerts
 
 - **Notifications:**
-  - Email on new orders
-  - Email on order shipped
-  - Low stock alerts
+  - Customer order confirmation email when an order is paid (`emailOnNewOrder`)
+  - Customer email when an order is marked shipped (`emailOnOrderShipped`)
+  - Low-stock item alerts on the dashboard (`lowStockAlerts`)
+
+Checkout pricing (tax rate, reservation window, delivery areas, and shipping
+costs) is configured through server environment variables and delivery data. It
+is displayed on the settings page for reference and is not editable there.
 
 ## Backend API Endpoints
 
@@ -175,7 +177,7 @@ GET    /api/admin/products/:id                - Get product
 POST   /api/admin/products                    - Create product
 PUT    /api/admin/products/:id                - Update product
 PUT    /api/admin/products/:id/stock          - Update stock
-DELETE /api/admin/products/:id                - Delete product
+DELETE /api/admin/products/:id                - Archive product (soft delete)
 GET    /api/admin/products/categories/list    - Get categories
 POST   /api/admin/products/bulk/update        - Bulk update
 ```
@@ -201,11 +203,22 @@ DELETE /api/admin/users/:id                   - Delete user
 GET    /api/admin/users/reports/customer-segments - Customer analysis
 ```
 
+### Coupon and Settings Endpoints
+
+```
+GET    /api/admin/coupons                     - List coupons
+POST   /api/admin/coupons                     - Create coupon
+PUT    /api/admin/coupons/:id                 - Update coupon
+DELETE /api/admin/coupons/:id                 - Delete coupon
+GET    /api/admin/settings                    - Store settings + pricing reference
+PUT    /api/admin/settings                    - Update store settings
+```
+
 ## Authentication & Authorization
 
 - **Requirement:** Admin users only (isAdmin flag must be true)
 - **Protection:** All admin routes protected by `protect` and `requireAdmin` middleware
-- **JWT Tokens:** Validated via httpOnly cookies (30-day expiry)
+- **Sessions:** Short-lived access token (15 minutes) and rotating refresh session (7 days) stored in `HttpOnly` cookies; password changes and resets revoke sessions
 - **Self-Protection:** Cannot remove own admin status or delete own account
 
 ## Data Models
@@ -224,21 +237,24 @@ Most endpoints support:
 ### Status Transitions (Orders)
 
 ```
-pending  ↓ → paid, cancelled
-paid     ↓ → shipped, cancelled
-shipped  ↓ → delivered
-delivered ✓ (locked)
-cancelled ✓ (locked)
+pending    → cancelled (DELETE /api/admin/orders/:id releases stock)
+paid       → shipped
+shipped    → delivered
+delivered  ✓ (locked)
+cancelled  ✓ (locked)
 ```
+
+`pending → paid` is only performed by the verified Stripe webhook.
 
 ## Frontend Components
 
 ### Core Components
 
-- **AdminLayout** - Main layout wrapper with navigation
-- **AdminNavigation** - Sidebar/header navigation
+- **AdminLayout** - Main layout wrapper with sidebar navigation and admin check
+- **AdminSidebar** - Sidebar navigation links
 - **AdminTable** - Reusable data table with sorting/pagination
 - **StatCard** - Statistics card display
+- **ConfirmDialog** - Accessible confirmation dialog for destructive actions
 
 ### Admin Pages
 
@@ -246,54 +262,27 @@ cancelled ✓ (locked)
 - **AdminProducts** - Product management
 - **AdminOrders** - Order management
 - **AdminUsers** - Customer management
-- **AdminSettings** - System configuration
+- **AdminSettings** - Store profile, inventory, and notification settings
 
-## Utility Functions
+## API Client and Helpers
 
-### AdminAPI (src/lib/adminApi.js)
+All admin pages use the shared `API` client from `src/lib/api.js`, which handles
+credentials, automatic refresh on 401, and consistent error messages. Pages keep
+their own local filters/loading state and use `useNotification()` for toasts.
 
-Provides organized API calls:
-
-```javascript
-AdminAPI.dashboard.getStats();
-AdminAPI.products.getAll(page, limit, search, category);
-AdminAPI.orders.updateStatus(orderId, status);
-AdminAPI.users.updateRole(userId, isAdmin);
-```
-
-### Helper Functions
+Formatting helpers live in `src/lib/format.js`:
 
 ```javascript
-formatCurrency(amount); // Format as USD
-formatDate(date); // Format date
-formatDateTime(date); // Format date+time
-getStatusBadgeColor(status); // Get CSS class for status
-calculatePercentageChange(); // Calculate % change
-formatNumber(num); // Format with K/M/B suffixes
+formatMoney(amount); // Format as USD
+productId(product); // Return _id or id
+isRecentlyAdded(product, days); // True when createdAt is recent
 ```
-
-## Admin Context
-
-**Location:** `src/context/AdminContext.jsx`
-
-Manages admin UI state:
-
-```javascript
-const { state, setFilter, setPage, setSort, setLoading, setError, setSuccess } =
-  useAdmin();
-```
-
-**State:**
-
-- Filters (page, limit, search, status, category)
-- Sorting preferences
-- UI state (loading, error, success messages)
 
 ## Security Considerations
 
-1. **JWT Authentication:** All admin endpoints require valid JWT token
-2. **Admin Verification:** Server checks `isAdmin` flag on User model
-3. **Route Protection:** React Router AdminRoute wrapper validates client-side
+1. **Session Authentication:** All admin endpoints require a valid cookie session
+2. **Admin Verification:** Server checks `isAdmin` flag on User model on every admin request
+3. **Route Protection:** React Router `AdminRoute` verifies admin access with `/api/auth/me`
 4. **Action Validation:** Server enforces valid state transitions and operations
 5. **Data Visibility:** Users only see their own data except admins
 6. **Self-Protection:** Admins cannot remove own access or delete own accounts
@@ -333,7 +322,7 @@ const { state, setFilter, setPage, setSort, setLoading, setError, setSuccess } =
 - **Lean Queries:** MongoDB `.lean()` for read-only operations
 - **Aggregation:** Complex analytics use MongoDB aggregation pipeline
 - **Indexing:** Database indexes on frequently filtered fields
-- **Caching:** Can be added to dashboard endpoints
+- **Caching:** Optional Redis caching for catalog and location endpoints with automatic invalidation on catalog changes
 
 ## Future Enhancements
 
@@ -386,8 +375,8 @@ const { state, setFilter, setPage, setSort, setLoading, setError, setSuccess } =
 ### Permissions errors
 
 - Re-authenticate (logout/login)
-- Check JWT token expiration
-- Verify user role in database
+- Verify the account still has `isAdmin: true`
+- Check that the session cookie is present and not expired
 
 ## Support
 
@@ -396,4 +385,4 @@ For issues or questions about the admin panel:
 1. Check browser console for errors
 2. Review server logs
 3. Verify database connectivity
-4. Check JWT token validity
+4. Check session validity via `/api/auth/me`

@@ -10,7 +10,11 @@ const toMoney = (value) =>
 const getTaxRate = () => {
   const configuredRate = Number(process.env.TAX_RATE ?? DEFAULT_TAX_RATE);
 
-  if (!Number.isFinite(configuredRate) || configuredRate < 0 || configuredRate > 1) {
+  if (
+    !Number.isFinite(configuredRate) ||
+    configuredRate < 0 ||
+    configuredRate > 1
+  ) {
     throw new Error("TAX_RATE must be a number between 0 and 1");
   }
 

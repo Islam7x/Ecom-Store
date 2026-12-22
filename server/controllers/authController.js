@@ -1,34 +1,41 @@
 // server/controllers/authController.js
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const AuthSession = require("../models/AuthSession");
 const { verifyGoogleIdToken } = require("../lib/googleIdToken");
 const { sendMail } = require("../lib/mailer");
 const logger = require("../lib/logger");
-
-const JWT_SECRET = process.env.JWT_SECRET;
-const JWT_EXPIRES = process.env.JWT_EXPIRES || "7d";
-const SESSION_MS = 7 * 24 * 60 * 60 * 1000;
+const {
+  REFRESH_COOKIE,
+  REFRESH_TTL_SECONDS,
+  signAccessToken,
+  signRefreshToken,
+  hashToken,
+  setAuthCookies,
+  clearAuthCookies,
+  verifyRefreshToken,
+} = require("../lib/authTokens");
 const DUMMY_PASSWORD_HASH =
-  "$2a$04$abcdefghijklmnopqrstuvuC9p0s1t2u3v4w5x6y7z8a9b0c1d2e";
+  "$2b$12$5qcCk.GQcswpErP2.kHIQum6AyVxXuXoSyjOsJGO6B.dIAWI0FqnO";
 
-const cookieOptions = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-  path: "/",
-  maxAge: SESSION_MS,
+const createSessionTokens = async (user) => {
+  const session = new AuthSession({
+    user: user._id,
+    expiresAt: new Date(Date.now() + REFRESH_TTL_SECONDS * 1000),
+  });
+  const accessToken = signAccessToken(user);
+  const refreshToken = signRefreshToken(user, session._id);
+  session.refreshTokenHash = hashToken(refreshToken);
+  await session.save();
+
+  return { accessToken, refreshToken };
 };
 
-const sendTokenResponse = (res, user, extra = {}) => {
-  const token = jwt.sign(
-    { id: user._id, tv: user.tokenVersion || 0 },
-    JWT_SECRET,
-    { expiresIn: JWT_EXPIRES },
-  );
-
-  res.cookie("token", token, cookieOptions).json({
+const sendTokenResponse = async (res, user, extra = {}) => {
+  const tokens = await createSessionTokens(user);
+  setAuthCookies(res, tokens.accessToken, tokens.refreshToken);
+  return res.json({
     ...extra,
     _id: user._id,
     email: user.email,
@@ -51,7 +58,7 @@ exports.register = async (req, res) => {
   }
 
   const user = await User.create({ name, email, password });
-  sendTokenResponse(res, user);
+  await sendTokenResponse(res, user);
 };
 
 // ──────────────────────────────────────────────
@@ -61,9 +68,7 @@ exports.login = async (req, res) => {
   const { password } = req.body;
   const email = req.body.email.toLowerCase();
 
-  const user = await User.findOne({ email }).select(
-    "+password +tokenVersion",
-  );
+  const user = await User.findOne({ email }).select("+password +tokenVersion");
   const hash = user?.password || DUMMY_PASSWORD_HASH;
   const isMatch = await bcrypt.compare(password, hash).catch(() => false);
 
@@ -71,7 +76,7 @@ exports.login = async (req, res) => {
     return res.status(401).json({ message: "Invalid email or password" });
   }
 
-  sendTokenResponse(res, user);
+  await sendTokenResponse(res, user);
 };
 
 // ──────────────────────────────────────────────
@@ -82,13 +87,13 @@ exports.googleAuth = async (req, res) => {
     req.body.credential,
   );
 
-  let user = await User.findOne({ googleId });
+  let user = await User.findOne({ googleId }).select("+tokenVersion");
   if (user?.isActive === false) {
     return res.status(401).json({ message: "Account is disabled" });
   }
   if (!user) {
     // Check if a user with that email already exists (registered via email)
-    user = await User.findOne({ email });
+    user = await User.findOne({ email }).select("+tokenVersion +password");
     if (user) {
       if (user.isActive === false) {
         return res.status(401).json({ message: "Account is disabled" });
@@ -106,20 +111,97 @@ exports.googleAuth = async (req, res) => {
     await user.save();
   }
 
-  sendTokenResponse(res, user);
+  await sendTokenResponse(res, user);
 };
 
 // ──────────────────────────────────────────────
-// POST /api/auth/logout
+// POST /api/auth/refresh
 // ──────────────────────────────────────────────
-exports.logout = (_req, res) => {
-  res.cookie("token", "", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-    path: "/",
-    maxAge: 0,
-  });
+exports.refresh = async (req, res) => {
+  const refreshToken = req.cookies[REFRESH_COOKIE];
+  if (!refreshToken) {
+    return res.status(401).json({ message: "Refresh token not found" });
+  }
+
+  let decoded;
+  try {
+    decoded = verifyRefreshToken(refreshToken);
+  } catch {
+    return res
+      .status(401)
+      .json({ message: "Refresh token expired or invalid" });
+  }
+
+  const user = await User.findById(decoded.id).select("+tokenVersion");
+  if (
+    !user ||
+    user.isActive === false ||
+    decoded.tv !== (user.tokenVersion || 0)
+  ) {
+    return res.status(401).json({ message: "Session is no longer valid" });
+  }
+
+  const accessToken = signAccessToken(user);
+  const nextRefreshToken = signRefreshToken(user, decoded.sid);
+  const session = await AuthSession.findOneAndUpdate(
+    {
+      _id: decoded.sid,
+      user: user._id,
+      refreshTokenHash: hashToken(refreshToken),
+      expiresAt: { $gt: new Date() },
+    },
+    {
+      $set: {
+        refreshTokenHash: hashToken(nextRefreshToken),
+        expiresAt: new Date(Date.now() + REFRESH_TTL_SECONDS * 1000),
+      },
+    },
+  );
+
+  if (!session) {
+    // A valid session id paired with a non-matching token hash means the
+    // refresh token was replayed after rotation. Revoke the whole session.
+    const existing = await AuthSession.findOne({
+      _id: decoded.sid,
+      user: user._id,
+    })
+      .select("_id")
+      .lean();
+    if (existing) {
+      await AuthSession.deleteOne({ _id: decoded.sid, user: user._id });
+      logger.warn("Refresh token reuse detected; session revoked", {
+        userId: user._id.toString(),
+        sessionId: decoded.sid,
+      });
+    }
+    return res
+      .status(401)
+      .json({ message: "Refresh token has already been used" });
+  }
+
+  setAuthCookies(res, accessToken, nextRefreshToken);
+  return res.json({ message: "Session refreshed" });
+};
+
+// ──────────────────────────────────────────────
+// DELETE /api/auth/refresh
+// ──────────────────────────────────────────────
+exports.logout = async (req, res) => {
+  const refreshToken = req.cookies[REFRESH_COOKIE];
+  if (refreshToken) {
+    try {
+      const decoded = verifyRefreshToken(refreshToken);
+      await AuthSession.deleteOne({
+        _id: decoded.sid,
+        user: decoded.id,
+        refreshTokenHash: hashToken(refreshToken),
+      });
+    } catch {
+      // A missing, expired, or already-rotated token still gets cleared below.
+    }
+  }
+
+  clearAuthCookies(res);
   res.json({ message: "Logged out successfully" });
 };
 
@@ -166,7 +248,9 @@ exports.updateProfile = async (req, res) => {
 exports.changePassword = async (req, res) => {
   const { currentPassword, newPassword } = req.body;
 
-  const user = await User.findById(req.user._id).select("+password");
+  const user = await User.findById(req.user._id).select(
+    "+password +tokenVersion",
+  );
   if (!user) {
     return res.status(404).json({ message: "User not found" });
   }
@@ -186,7 +270,11 @@ exports.changePassword = async (req, res) => {
   user.password = newPassword; // pre-save hook will hash it
   user.tokenVersion = (user.tokenVersion || 0) + 1;
   await user.save();
-  sendTokenResponse(res, user, { message: "Password updated successfully" });
+  // Changing the password revokes every other active session.
+  await AuthSession.deleteMany({ user: user._id });
+  await sendTokenResponse(res, user, {
+    message: "Password updated successfully",
+  });
 };
 
 exports.forgotPassword = async (req, res) => {
@@ -204,10 +292,9 @@ exports.forgotPassword = async (req, res) => {
     user.passwordResetExpires = new Date(Date.now() + 60 * 60 * 1000);
     await user.save();
 
-    const clientUrl = (process.env.CLIENT_URL || "http://localhost:5173").replace(
-      /\/$/,
-      "",
-    );
+    const clientUrl = (
+      process.env.CLIENT_URL || "http://localhost:5173"
+    ).replace(/\/$/, "");
     const resetUrl = `${clientUrl}/reset-password?token=${rawToken}`;
 
     let delivery;
@@ -251,10 +338,14 @@ exports.resetPassword = async (req, res) => {
     passwordResetToken: hashed,
     passwordResetExpires: { $gt: new Date() },
     isActive: { $ne: false },
-  }).select("+password +tokenVersion +passwordResetToken +passwordResetExpires");
+  }).select(
+    "+password +tokenVersion +passwordResetToken +passwordResetExpires",
+  );
 
   if (!user) {
-    return res.status(400).json({ message: "Reset link is invalid or expired" });
+    return res
+      .status(400)
+      .json({ message: "Reset link is invalid or expired" });
   }
 
   user.password = req.body.password;
@@ -262,6 +353,10 @@ exports.resetPassword = async (req, res) => {
   user.passwordResetExpires = undefined;
   user.tokenVersion = (user.tokenVersion || 0) + 1;
   await user.save();
+  // A password reset invalidates all existing refresh sessions.
+  await AuthSession.deleteMany({ user: user._id });
 
-  sendTokenResponse(res, user, { message: "Password reset successfully" });
+  await sendTokenResponse(res, user, {
+    message: "Password reset successfully",
+  });
 };

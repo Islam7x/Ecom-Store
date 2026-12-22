@@ -103,7 +103,9 @@ exports.updateStock = async (req, res) => {
 // GET /api/admin/products/categories/list
 exports.getCategories = async (_req, res) => {
   const categories = await Product.distinct("category");
-  res.json({ categories: categories.filter(Boolean).sort((a, b) => a.localeCompare(b)) });
+  res.json({
+    categories: categories.filter(Boolean).sort((a, b) => a.localeCompare(b)),
+  });
 };
 
 // POST /api/admin/products/bulk-update

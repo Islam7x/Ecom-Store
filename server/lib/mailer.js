@@ -1,7 +1,6 @@
 const logger = require("./logger");
 
-const fromAddress =
-  process.env.MAIL_FROM || "Ecom Store <noreply@localhost>";
+const fromAddress = process.env.MAIL_FROM || "Ecom Store <noreply@localhost>";
 
 const sendMail = async ({ to, subject, text, html }) => {
   if (!to) return { skipped: true };
@@ -9,7 +8,6 @@ const sendMail = async ({ to, subject, text, html }) => {
   if (process.env.SMTP_HOST) {
     try {
       // Optional production transport — keep the core bootable without SMTP.
-      // eslint-disable-next-line global-require
       const nodemailer = require("nodemailer");
       const transporter = nodemailer.createTransport({
         host: process.env.SMTP_HOST,

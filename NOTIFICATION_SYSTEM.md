@@ -137,7 +137,7 @@ Returns an object with:
 
 ### Change Toast Position
 
-Edit [Toast.jsx](../components/Toast.jsx), change the `fixed` classes:
+Edit `src/components/Toast.jsx`, change the `fixed` classes:
 
 ```jsx
 // Top-right (current)
@@ -152,7 +152,7 @@ Edit [Toast.jsx](../components/Toast.jsx), change the `fixed` classes:
 
 ### Modify Colors
 
-Edit `getStyles()` function in [Toast.jsx](../components/Toast.jsx):
+Edit `getStyles()` function in `src/components/Toast.jsx`:
 
 ```jsx
 success: {
@@ -164,18 +164,33 @@ success: {
 
 ### Change Animation
 
-Edit the `animate-in` classes:
+The toast uses the `animate-slide-in-right` utility defined in `src/index.css`:
 
-```jsx
-// Currently: fade-in + slide-in-from-right
-// Options: fade-out, slide-out-to-right, etc.
-className = "... animate-in fade-in slide-in-from-right-4 ...";
+```css
+@theme {
+  --animate-slide-in-right: slide-in-right 0.3s ease-out;
+
+  @keyframes slide-in-right {
+    from {
+      opacity: 0;
+      transform: translateX(100%);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+}
 ```
+
+Update the `animate-slide-in-right` class in `Toast.jsx` or adjust the keyframes
+in `src/index.css` to customize the entrance animation.
 
 ## Keyboard Support
 
 - **ESC key**: Planned feature to dismiss all notifications
 - **Click X button**: Manually dismiss individual notifications
+- `clearAllNotifications()` is available from the context for programmatic clearing
 
 ## Browser Support
 
@@ -214,17 +229,12 @@ notify.success("Added 3 items to cart");
 // Instead of showing 3 separate notifications
 ```
 
-## Files Modified
+## Files
 
-- `src/App.jsx` - Added NotificationProvider and Toast
-- `src/context/NotificationContext.jsx` - Context for state management
-- `src/components/Toast.jsx` - Visual component
-- `src/hooks/useNotification.js` - Hook for easy access
-- `src/hooks/notificationHelpers.js` - Helper utilities
-
-## Next Steps
-
-1. Replace all `alert()` calls with custom notifications
-2. Test notifications on different pages
-3. Adjust colors/position to match your design
-4. Add keyboard shortcuts (ESC to dismiss)
+- `src/App.jsx` — `NotificationProvider` and `Toast` mounting
+- `src/context/NotificationContext.jsx` — context state, timers, and timer cleanup on unmount
+- `src/components/Toast.jsx` — visual toast component
+- `src/components/NotificationClearer.jsx` — clears toasts on route change
+- `src/hooks/useNotification.js` — hook for consuming the context
+- `src/hooks/notificationHelpers.js` — helper utilities
+- `src/index.css` — `--animate-slide-in-right` definition and keyframes

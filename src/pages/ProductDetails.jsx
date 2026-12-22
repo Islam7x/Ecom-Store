@@ -3,11 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { API } from "../lib/api";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
-import {
-  formatMoney,
-  PLACEHOLDER_IMAGE,
-  productId,
-} from "../lib/format";
+import { formatMoney, PLACEHOLDER_IMAGE, productId } from "../lib/format";
 import { categoryToSlug } from "../lib/categories";
 import { parseProductsResponse } from "../lib/products";
 import ProductCard from "../components/ProductCard";
@@ -39,7 +35,9 @@ const ProductDetails = () => {
           });
           const parsed = parseProductsResponse(relatedResponse.data);
           setRelated(
-            parsed.products.filter((item) => productId(item) !== productId(data)),
+            parsed.products.filter(
+              (item) => productId(item) !== productId(data),
+            ),
           );
         } else {
           setRelated([]);

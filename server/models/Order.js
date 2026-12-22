@@ -37,7 +37,11 @@ const StatusHistorySchema = new mongoose.Schema(
       enum: ["pending", "paid", "shipped", "delivered", "cancelled"],
       required: true,
     },
-    actor: { type: String, enum: ["customer", "payment", "admin", "system"], required: true },
+    actor: {
+      type: String,
+      enum: ["customer", "payment", "admin", "system"],
+      required: true,
+    },
     note: { type: String, maxlength: 500 },
     at: { type: Date, default: Date.now },
   },

@@ -1,46 +1,90 @@
-// Fix admin password
-require("dotenv").config({ path: ".env" });
-const mongoose = require("mongoose");
-const bcrypt = require("bcryptjs");
-const User = require("../models/User");
+// server/scripts/fixAdminPassword.js
+/**
+ * Reset an admin's password without double-hashing.
+ *
+ * Usage:
+ *   ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD=NewStrongPass123 \
+ *     node server/scripts/fixAdminPassword.js
+ *
+ * Or:
+ *   node server/scripts/fixAdminPassword.js --email admin@example.com --password NewStrongPass123
+ */
 
-const ADMIN_EMAIL = "admin@test.com";
-const ADMIN_PASSWORD = "admin123";
+const path = require("path");
+require("dotenv").config({
+  path: path.resolve(__dirname, "../.env"),
+  quiet: true,
+});
+
+const mongoose = require("mongoose");
+const User = require("../models/User");
+const AuthSession = require("../models/AuthSession");
+
+const parseArgs = (argv) => {
+  const args = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    const token = argv[i];
+    if (token.startsWith("--")) {
+      const key = token.slice(2);
+      const next = argv[i + 1];
+      if (next && !next.startsWith("--")) {
+        args[key] = next;
+        i += 1;
+      } else {
+        args[key] = true;
+      }
+    }
+  }
+  return args;
+};
+
+const args = parseArgs(process.argv.slice(2));
+const email = String(args.email || process.env.ADMIN_EMAIL || "")
+  .trim()
+  .toLowerCase();
+const password = String(args.password || process.env.ADMIN_PASSWORD || "");
 const MONGO_URI = process.env.MONGO_URI;
 
+const PASSWORD_PATTERN = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
+
 async function fixAdminPassword() {
+  if (!MONGO_URI) {
+    throw new Error("MONGO_URI is required");
+  }
+  if (!email) {
+    throw new Error("Provide the admin email via --email or ADMIN_EMAIL");
+  }
+  if (!PASSWORD_PATTERN.test(password)) {
+    throw new Error(
+      "Provide a password (8+ chars, at least one letter and one number) via --password or ADMIN_PASSWORD",
+    );
+  }
+
+  await mongoose.connect(MONGO_URI);
+
   try {
-    console.log("Connecting to MongoDB...");
-    await mongoose.connect(MONGO_URI);
-    console.log("✓ Connected to MongoDB");
-
-    // Hash password
-    const hashedPassword = await bcrypt.hash(ADMIN_PASSWORD, 10);
-
-    // Update the password for admin user
-    const result = await User.findOneAndUpdate(
-      { email: ADMIN_EMAIL },
-      { password: hashedPassword },
-      { new: true },
-    ).select("+password");
-
-    if (result) {
-      console.log("✓ Password updated successfully!");
-      console.log("Email:", result.email);
-      console.log("Password Hash:", result.password.substring(0, 30) + "...");
-      console.log("\n💡 You can now login with:");
-      console.log(`Email: ${ADMIN_EMAIL}`);
-      console.log(`Password: ${ADMIN_PASSWORD}`);
-    } else {
-      console.log("✗ Admin user not found");
+    const user = await User.findOne({ email }).select("+tokenVersion");
+    if (!user) {
+      console.log("Admin user not found");
+      return;
     }
 
+    user.password = password; // pre-save hook hashes exactly once
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
+    await user.save();
+
+    // Invalidate every existing refresh session for this account.
+    await AuthSession.deleteMany({ user: user._id });
+
+    console.log(
+      `Password updated for ${user.email}; existing sessions were revoked.`,
+    );
+  } finally {
     await mongoose.disconnect();
-    console.log("\n✓ Database connection closed");
-  } catch (error) {
-    console.error("❌ Error:", error.message);
-    process.exit(1);
   }
 }
 
-fixAdminPassword();
+fixAdminPassword().catch((error) => {
+  console.error("Error updating admin password:", error.message);
+  process.exit(1);
+});

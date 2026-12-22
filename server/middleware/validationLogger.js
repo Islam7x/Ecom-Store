@@ -96,9 +96,14 @@ const metrics = new ValidationMetrics();
  */
 const detectSuspiciousPatterns = (obj, req) => {
   const suspiciousPatterns = [
-    { regex: /<script|javascript:|on\w+=/i, reason: "XSS attempt" },
     {
-      regex: /union.*select|select.*from|insert|delete|update|drop/i,
+      regex:
+        /<script\b|javascript:\s*[^\s]|\bon(?:abort|blur|change|click|contextmenu|dblclick|error|focus|input|keydown|keypress|keyup|load|mousedown|mouseenter|mouseleave|mousemove|mouseout|mouseover|mouseup|reset|resize|scroll|select|submit|unload)\s*=/i,
+      reason: "XSS attempt",
+    },
+    {
+      regex:
+        /\b(union\s+(all\s+)?select|select\s+.+\s+from\s+\w+|insert\s+into\s+\w+|update\s+\w+\s+set\s+\w+|delete\s+from\s+\w+|drop\s+(table|database)\s+\w+)\b/i,
       reason: "SQL injection attempt",
     },
     {
@@ -110,21 +115,37 @@ const detectSuspiciousPatterns = (obj, req) => {
   // Fields to skip suspicious pattern checking (e.g., URLs can have $ characters)
   const skipFields = ["picture", "image", "url", "link", "avatar", "thumbnail"];
 
-  for (const [key, value] of Object.entries(obj || {})) {
-    if (typeof value !== "string") continue;
-
-    // Skip URL fields from suspicious pattern checking
-    if (skipFields.some((field) => key.toLowerCase().includes(field))) {
-      continue;
-    }
-
-    for (const { regex, reason } of suspiciousPatterns) {
-      if (regex.test(value)) {
-        logger.logSuspiciousInput(req, key, reason);
-        metrics.recordSuspicious();
-        return true;
+  const scanValue = (key, value) => {
+    if (typeof value === "string") {
+      if (skipFields.some((field) => key.toLowerCase().includes(field))) {
+        return false;
       }
+
+      for (const { regex, reason } of suspiciousPatterns) {
+        if (regex.test(value)) {
+          logger.logSuspiciousInput(req, key, reason);
+          metrics.recordSuspicious();
+          return true;
+        }
+      }
+      return false;
     }
+
+    if (Array.isArray(value)) {
+      return value.some((item) => scanValue(key, item));
+    }
+
+    if (value && typeof value === "object") {
+      return Object.entries(value).some(([childKey, childValue]) =>
+        scanValue(childKey, childValue),
+      );
+    }
+
+    return false;
+  };
+
+  for (const [key, value] of Object.entries(obj || {})) {
+    if (scanValue(key, value)) return true;
   }
 
   return false;

@@ -2,6 +2,7 @@
 const Order = require("../../models/Order");
 const Product = require("../../models/Product");
 const User = require("../../models/User");
+const StoreSettings = require("../../models/Setting");
 const { REVENUE_ORDER_STATUSES } = require("../../lib/orderLifecycle");
 
 /**
@@ -16,6 +17,13 @@ exports.getDashboardStats = async (req, res) => {
 
     const thirtyDaysAgo = new Date(today);
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+    const storeSettings = await StoreSettings.findOne({ key: "store" })
+      .select("lowStockThreshold notifications.lowStockAlerts")
+      .lean();
+    const lowStockThreshold = storeSettings?.lowStockThreshold ?? 10;
+    const lowStockAlertsEnabled =
+      storeSettings?.notifications?.lowStockAlerts !== false;
 
     // Get all necessary data in parallel
     const [
@@ -54,7 +62,7 @@ exports.getDashboardStats = async (req, res) => {
         { $group: { _id: null, total: { $sum: "$total" } } },
       ]),
       Order.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
-      Product.find({ stock: { $lt: 10, $gt: 0 } })
+      Product.find({ stock: { $lt: lowStockThreshold, $gt: 0 } })
         .select("_id name stock")
         .limit(5),
       Order.find()
@@ -101,8 +109,8 @@ exports.getDashboardStats = async (req, res) => {
       },
       orderStatus: statusBreakdown,
       alerts: {
-        lowStockProducts: lowStockProducts.length,
-        lowStockItems: lowStockProducts,
+        lowStockProducts: lowStockAlertsEnabled ? lowStockProducts.length : 0,
+        lowStockItems: lowStockAlertsEnabled ? lowStockProducts : [],
       },
       recentOrders: recentOrders.map((order) => ({
         _id: order._id,

@@ -39,7 +39,10 @@ const Home = () => {
     });
     if (!("page" in updates)) next.delete("page");
     navigate(
-      { pathname: location.pathname === "/" ? "/" : "/products", search: next.toString() },
+      {
+        pathname: location.pathname === "/" ? "/" : "/products",
+        search: next.toString(),
+      },
       { replace: true },
     );
   };
@@ -154,9 +157,7 @@ const Home = () => {
         </section>
       )}
 
-      {showBrowseSections && (
-        <ProductSlider title="New arrivals" category="" />
-      )}
+      {showBrowseSections && <ProductSlider title="New arrivals" category="" />}
 
       <section id="products" className="bg-[#f6f2fa] py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
@@ -228,10 +229,7 @@ const Home = () => {
                   <>
                     <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-3">
                       {products.map((item) => (
-                        <ProductCard
-                          key={item._id ?? item.id}
-                          product={item}
-                        />
+                        <ProductCard key={item._id ?? item.id} product={item} />
                       ))}
                     </div>
                     {pages > 1 && (

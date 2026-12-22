@@ -31,7 +31,10 @@ export const fetchDeliveryLocations = async () => {
   return cachedLocations;
 };
 
-export const getLocationById = (id, locations = cachedLocations ?? FALLBACK_LOCATIONS) =>
+export const getLocationById = (
+  id,
+  locations = cachedLocations ?? FALLBACK_LOCATIONS,
+) =>
   locations.find((loc) => loc.id === id) ??
   locations.find((loc) => loc.id === DEFAULT_LOCATION_ID);
 

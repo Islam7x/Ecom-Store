@@ -27,7 +27,9 @@ async function getSigningKey(kid) {
   if (!cachedKeys.has(kid) || cacheExpiresAt <= Date.now()) {
     let response;
     try {
-      response = await fetch(GOOGLE_JWKS_URL, { signal: AbortSignal.timeout(5000) });
+      response = await fetch(GOOGLE_JWKS_URL, {
+        signal: AbortSignal.timeout(5000),
+      });
     } catch {
       throw tokenError("Unable to verify Google sign-in at this time", 503);
     }
@@ -50,7 +52,8 @@ async function verifyGoogleIdToken(credential) {
     throw tokenError("Google sign-in is not configured", 503);
   }
 
-  if (typeof credential !== "string") throw tokenError("Invalid Google credential");
+  if (typeof credential !== "string")
+    throw tokenError("Invalid Google credential");
   const parts = credential.split(".");
   if (parts.length !== 3) throw tokenError("Invalid Google credential");
 
@@ -61,7 +64,8 @@ async function verifyGoogleIdToken(credential) {
   }
 
   const signingKey = await getSigningKey(header.kid);
-  if (!signingKey) throw tokenError("Google credential signing key is unavailable");
+  if (!signingKey)
+    throw tokenError("Google credential signing key is unavailable");
 
   const validSignature = crypto.verify(
     "RSA-SHA256",

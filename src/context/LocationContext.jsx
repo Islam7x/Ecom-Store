@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import {
@@ -13,18 +14,20 @@ import {
   matchLocationFromText,
 } from "../lib/locations";
 import { safeDetectDeliveryLocation } from "../lib/geolocation";
+import { API } from "../lib/api";
+import { getCurrentUser } from "../lib/user";
 
 const LOCATION_KEY = "deliveryLocation";
 const ADDRESSES_KEY = "deliveryAddresses";
 const SELECTED_ADDRESS_KEY = "selectedAddressId";
-const GEO_PROMPT_KEY = "geoPromptAttempted";
 
 const LocationContext = createContext();
 
 const loadAddresses = () => {
   try {
     const stored = localStorage.getItem(ADDRESSES_KEY);
-    return stored ? JSON.parse(stored) : [];
+    const parsed = stored ? JSON.parse(stored) : [];
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
@@ -32,6 +35,46 @@ const loadAddresses = () => {
 
 const createAddressId = () =>
   globalThis.crypto?.randomUUID?.() ?? `addr-${Date.now()}`;
+
+const serverToLocalAddress = (address, locations) => {
+  const matched = matchLocationFromText(
+    {
+      cityArea: address.cityArea || "",
+      governorate: address.governorate || "",
+    },
+    locations,
+  );
+  return {
+    id: address._id || address.id || createAddressId(),
+    serverId: address._id,
+    country: address.country || "Egypt",
+    fullName: address.fullName || "",
+    mobile: address.mobile || "",
+    street: address.street || "",
+    building: address.building || "",
+    cityArea: address.cityArea || "",
+    district: address.district || matched.name || "",
+    governorate: address.governorate || matched.governorate || "",
+    landmark: address.landmark || "",
+    addressType: address.addressType || "home",
+    isDefault: Boolean(address.isDefault),
+    locationId: matched.id,
+    createdAt: address.createdAt || new Date().toISOString(),
+  };
+};
+
+const toServerAddressPayload = (address) => ({
+  fullName: address.fullName,
+  mobile: address.mobile,
+  street: address.street,
+  building: address.building || "",
+  cityArea: address.cityArea,
+  district: address.district || "",
+  governorate: address.governorate,
+  landmark: address.landmark || "",
+  addressType: address.addressType === "office" ? "office" : "home",
+  isDefault: Boolean(address.isDefault),
+});
 
 export const LocationProvider = ({ children }) => {
   const [locations, setLocations] = useState([]);
@@ -48,12 +91,26 @@ export const LocationProvider = ({ children }) => {
   const [geoError, setGeoError] = useState(null);
   const [geoSuggestedAddress, setGeoSuggestedAddress] = useState(null);
 
+  const locationsRef = useRef(locations);
+  const syncedUserRef = useRef(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    locationsRef.current = locations;
+  }, [locations]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const fallbackLocation =
     getLocationById(DEFAULT_LOCATION_ID, locations) ??
     getLocationById(DEFAULT_LOCATION_ID);
 
-  const location =
-    getLocationById(locationId, locations) ?? fallbackLocation;
+  const location = getLocationById(locationId, locations) ?? fallbackLocation;
   const selectedAddress =
     addresses.find((address) => address.id === selectedAddressId) ?? null;
 
@@ -85,6 +142,59 @@ export const LocationProvider = ({ children }) => {
     }
   }, [selectedAddressId]);
 
+  // Sync saved addresses with the backend for signed-in users.
+  useEffect(() => {
+    const syncAddresses = async () => {
+      const user = getCurrentUser();
+      if (!user) {
+        syncedUserRef.current = null;
+        return;
+      }
+      if (syncedUserRef.current === user._id) return;
+      syncedUserRef.current = user._id;
+
+      // Upload any guest addresses created before signing in.
+      const localAddresses = loadAddresses().filter(
+        (address) => !address.serverId,
+      );
+      for (const address of localAddresses) {
+        try {
+          await API.post("/addresses", toServerAddressPayload(address));
+        } catch {
+          // Best effort: keep the local address if the server rejects it.
+        }
+      }
+
+      try {
+        const { data } = await API.get("/addresses");
+        if (!mountedRef.current || !Array.isArray(data)) return;
+        const mapped = data.map((address) =>
+          serverToLocalAddress(address, locationsRef.current),
+        );
+        setAddresses(mapped);
+
+        const defaultAddress =
+          mapped.find((address) => address.isDefault) || mapped[0];
+        setSelectedAddressId((currentId) => {
+          if (currentId && mapped.some((address) => address.id === currentId)) {
+            return currentId;
+          }
+          if (defaultAddress) {
+            setLocationId(defaultAddress.locationId);
+            return defaultAddress.id;
+          }
+          return null;
+        });
+      } catch {
+        // Guest/local addresses remain usable while offline.
+      }
+    };
+
+    syncAddresses();
+    window.addEventListener("auth:changed", syncAddresses);
+    return () => window.removeEventListener("auth:changed", syncAddresses);
+  }, []);
+
   const setLocation = useCallback(
     (id) => {
       if (getLocationById(id, locations)) {
@@ -112,25 +222,13 @@ export const LocationProvider = ({ children }) => {
     return result.data;
   }, []);
 
-  useEffect(() => {
-    const alreadyPrompted = sessionStorage.getItem(GEO_PROMPT_KEY);
-    if (alreadyPrompted || addresses.length > 0) return;
-
-    sessionStorage.setItem(GEO_PROMPT_KEY, "1");
-    const timer = window.setTimeout(() => {
-      detectLocation();
-    }, 0);
-
-    return () => window.clearTimeout(timer);
-  }, [addresses.length, detectLocation]);
-
   const addAddress = useCallback((addressInput) => {
     const matchedLocation = matchLocationFromText(
       {
         cityArea: addressInput.cityArea,
         governorate: addressInput.governorate,
       },
-      locations,
+      locationsRef.current,
     );
 
     const newAddress = {
@@ -161,8 +259,27 @@ export const LocationProvider = ({ children }) => {
     setLocationId(matchedLocation.id);
     setGeoSuggestedAddress(null);
 
+    if (getCurrentUser()) {
+      API.post("/addresses", toServerAddressPayload(newAddress))
+        .then(({ data }) => {
+          if (!mountedRef.current || !data) return;
+          const synced = serverToLocalAddress(data, locationsRef.current);
+          setAddresses((prev) =>
+            prev.map((address) =>
+              address.id === newAddress.id ? synced : address,
+            ),
+          );
+          setSelectedAddressId((currentId) =>
+            currentId === newAddress.id ? synced.id : currentId,
+          );
+        })
+        .catch(() => {
+          // Address stays saved locally; it will sync on next sign-in.
+        });
+    }
+
     return newAddress;
-  }, [locations]);
+  }, []);
 
   const selectAddress = useCallback(
     (id) => {

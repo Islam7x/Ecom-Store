@@ -13,12 +13,107 @@ const Cart = () => {
   const [loading, setLoading] = React.useState(false);
   const checkoutKeyRef = React.useRef(null);
   const [addressModalOpen, setAddressModalOpen] = React.useState(false);
+  const [couponInput, setCouponInput] = React.useState("");
+  const [appliedCouponCode, setAppliedCouponCode] = React.useState("");
+  const [couponMessage, setCouponMessage] = React.useState("");
+  const [quote, setQuote] = React.useState(null);
+  const [quoteLoading, setQuoteLoading] = React.useState(false);
+  const [quoteVersion, setQuoteVersion] = React.useState(0);
+  const [availableCoupons, setAvailableCoupons] = React.useState([]);
   const notify = useNotification();
   const navigate = useNavigate();
   const { cart, cartCount, addToCart, removeFromCart, deleteFromCart } =
     useCart();
   const { location, selectedAddress, calculateShipping } =
     useDeliveryLocation();
+
+  React.useEffect(() => {
+    let cancelled = false;
+    API.get("/coupons")
+      .then(({ data }) => {
+        if (!cancelled) setAvailableCoupons(data?.coupons || []);
+      })
+      .catch(() => {
+        // Coupons are optional; the cart works without the public list.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  React.useEffect(() => {
+    const items = cart
+      .map((item) => ({
+        id: productId(item),
+        quantity: item.quantity,
+      }))
+      .filter((item) => /^[a-f\d]{24}$/i.test(String(item.id || "")));
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      if (items.length === 0) {
+        if (!cancelled) {
+          setQuote(null);
+          setQuoteLoading(false);
+        }
+        return;
+      }
+      if (!cancelled) setQuoteLoading(true);
+      try {
+        const payload = {
+          items,
+          location: {
+            id: location.id,
+            name: location.name,
+            governorate: location.governorate,
+          },
+        };
+        if (appliedCouponCode) payload.couponCode = appliedCouponCode;
+        const { data } = await API.post("/checkout/quote", payload);
+        if (!cancelled) setQuote(data);
+      } catch (err) {
+        if (cancelled) return;
+        if (appliedCouponCode) {
+          setCouponMessage(err.message || "Coupon could not be applied.");
+          setAppliedCouponCode("");
+        }
+      } finally {
+        if (!cancelled) setQuoteLoading(false);
+      }
+    }, 200);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [
+    cart,
+    location.id,
+    location.name,
+    location.governorate,
+    appliedCouponCode,
+    quoteVersion,
+  ]);
+
+  const applyCoupon = (rawCode) => {
+    const code = String(rawCode || "")
+      .trim()
+      .toUpperCase();
+    if (!code) {
+      notify.warning("Enter a coupon code.");
+      return;
+    }
+    setCouponInput(code);
+    setCouponMessage("");
+    setAppliedCouponCode(code);
+    setQuoteVersion((version) => version + 1);
+  };
+
+  const removeCoupon = () => {
+    setAppliedCouponCode("");
+    setCouponInput("");
+    setCouponMessage("");
+  };
 
   const handleStripeCheckout = async () => {
     if (!getCurrentUser()) {
@@ -47,6 +142,7 @@ const Cart = () => {
             name: location.name,
             governorate: location.governorate,
           },
+          ...(appliedCouponCode ? { couponCode: appliedCouponCode } : {}),
           address: selectedAddress
             ? {
                 fullName: selectedAddress.fullName,
@@ -83,15 +179,20 @@ const Cart = () => {
     }
   };
 
-  const subtotal = cart.reduce(
+  const itemSubtotal = cart.reduce(
     (acc, item) => acc + Number(item.price) * item.quantity,
     0,
   );
-  const shippingCost = calculateShipping(subtotal);
-  const estimatedTax = subtotal * 0.08;
-  const totalPrice = subtotal + shippingCost + estimatedTax;
-  const shippingLabel =
-    shippingCost === 0 ? "Free" : formatMoney(shippingCost);
+  const fallbackShipping = calculateShipping(itemSubtotal);
+  const summary = quote || {
+    subtotal: itemSubtotal,
+    discount: 0,
+    shippingCost: fallbackShipping,
+    tax: null,
+    total: itemSubtotal + fallbackShipping,
+  };
+  const shippingCost = summary.shippingCost;
+  const shippingLabel = shippingCost === 0 ? "Free" : formatMoney(shippingCost);
 
   if (cartCount === 0) {
     return (
@@ -411,7 +512,8 @@ const Cart = () => {
                         {item.name}
                       </Link>
                       <p className="mt-2 text-[#474651]">
-                        {item.category || "Marketplace"} · {formatMoney(item.price)} each
+                        {item.category || "Marketplace"} ·{" "}
+                        {formatMoney(item.price)} each
                       </p>
                     </div>
                     <button
@@ -476,11 +578,91 @@ const Cart = () => {
               />
             </div>
 
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                applyCoupon(couponInput);
+              }}
+              className="mt-6"
+            >
+              <label
+                htmlFor="coupon-code"
+                className="mb-2 block text-xs font-semibold uppercase tracking-wide text-[#777682]"
+              >
+                Promo code
+              </label>
+              {appliedCouponCode ? (
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-[#006b5f]/30 bg-[#006b5f]/5 px-3 py-2.5">
+                  <span className="text-sm font-bold text-[#006b5f]">
+                    {appliedCouponCode} applied
+                  </span>
+                  <button
+                    type="button"
+                    onClick={removeCoupon}
+                    className="cursor-pointer text-xs font-semibold text-[#ba1a1a] hover:underline"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <input
+                    id="coupon-code"
+                    type="text"
+                    value={couponInput}
+                    onChange={(event) =>
+                      setCouponInput(event.target.value.toUpperCase())
+                    }
+                    placeholder="Enter code"
+                    className="min-w-0 flex-1 rounded-lg border border-[#c8c5d3] bg-white px-3 py-2.5 text-sm uppercase outline-none focus:border-[#312e81] focus:ring-2 focus:ring-[#312e81]/10"
+                  />
+                  <button
+                    type="submit"
+                    disabled={quoteLoading}
+                    className="cursor-pointer rounded-lg bg-[#312e81] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#1a146b] disabled:opacity-60"
+                  >
+                    Apply
+                  </button>
+                </div>
+              )}
+              {couponMessage && (
+                <p role="alert" className="mt-2 text-sm text-[#ba1a1a]">
+                  {couponMessage}
+                </p>
+              )}
+              {!appliedCouponCode && availableCoupons.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {availableCoupons.slice(0, 4).map((coupon) => (
+                    <button
+                      key={coupon.code}
+                      type="button"
+                      onClick={() => applyCoupon(coupon.code)}
+                      title={coupon.description || coupon.code}
+                      className="cursor-pointer rounded-full border border-dashed border-[#8b86b8] px-3 py-1 text-xs font-semibold text-[#1a146b] transition hover:bg-white"
+                    >
+                      {coupon.code}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </form>
+
             <div className="mt-6 space-y-4 text-[#474651]">
               <div className="flex justify-between">
                 <span>Subtotal</span>
-                <span>{formatMoney(subtotal)}</span>
+                <span>{formatMoney(summary.subtotal)}</span>
               </div>
+              {summary.discount > 0 && (
+                <div className="flex justify-between font-semibold text-[#006b5f]">
+                  <span>
+                    Discount
+                    {quote?.couponCode || appliedCouponCode
+                      ? ` (${quote?.couponCode || appliedCouponCode})`
+                      : ""}
+                  </span>
+                  <span>-{formatMoney(summary.discount)}</span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span>
                   Shipping to{" "}
@@ -490,29 +672,38 @@ const Cart = () => {
                   {shippingLabel}
                 </span>
               </div>
-              {shippingCost > 0 && subtotal < location.freeShippingMin && (
-                <p className="text-sm text-[#006b5f]">
-                  Add {formatMoney(location.freeShippingMin - subtotal)} more
-                  for free shipping to {location.name}.
-                </p>
-              )}
+              {shippingCost > 0 &&
+                summary.subtotal < location.freeShippingMin && (
+                  <p className="text-sm text-[#006b5f]">
+                    Add{" "}
+                    {formatMoney(location.freeShippingMin - summary.subtotal)}{" "}
+                    more for free shipping to {location.name}.
+                  </p>
+                )}
               <p className="text-sm text-[#777682]">
                 Estimated delivery: {location.deliveryDays} business days
               </p>
               <div className="flex justify-between">
                 <span>Estimated Tax</span>
-                <span>{formatMoney(estimatedTax)}</span>
+                <span>
+                  {summary.tax === null ? "—" : formatMoney(summary.tax)}
+                </span>
               </div>
               <div className="h-px bg-[#c8c5d3]" />
               <div className="brand-heading flex justify-between text-2xl font-semibold text-[#1a146b]">
                 <span>Total</span>
-                <span>{formatMoney(totalPrice)}</span>
+                <span>{formatMoney(summary.total)}</span>
               </div>
+              {quoteLoading && (
+                <p className="text-right text-xs text-[#777682]">
+                  Updating totals…
+                </p>
+              )}
             </div>
 
             <button
               onClick={handleStripeCheckout}
-              disabled={loading}
+              disabled={loading || quoteLoading}
               className="mt-8 flex w-full items-center justify-center gap-3 rounded-lg bg-[#1a146b] px-6 py-4 text-sm font-bold text-white transition hover:bg-[#312e81] active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
             >
               {loading ? (

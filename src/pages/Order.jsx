@@ -218,9 +218,22 @@ function OrderCard({ order }) {
           <span>Subtotal:</span>
           <span>{formatMoney(order.subtotal)}</span>
         </div>
+        {order.discount > 0 && (
+          <div className="flex justify-between text-sm font-medium text-green-700 dark:text-green-400">
+            <span>
+              Discount
+              {order.couponCode ? ` (${order.couponCode})` : ""}:
+            </span>
+            <span>-{formatMoney(order.discount)}</span>
+          </div>
+        )}
         <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400">
           <span>Shipping:</span>
           <span>{formatMoney(order.shippingCost)}</span>
+        </div>
+        <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400">
+          <span>Tax:</span>
+          <span>{formatMoney(order.tax)}</span>
         </div>
         <div className="flex justify-between text-lg font-bold text-gray-900 dark:text-white pt-2 border-t border-gray-200 dark:border-gray-700">
           <span>Total:</span>
@@ -251,7 +264,6 @@ function OrderCard({ order }) {
           </p>
         </div>
       )}
-
     </div>
   );
 }

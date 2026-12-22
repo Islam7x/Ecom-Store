@@ -33,7 +33,7 @@ export function setCurrentUser(user) {
  */
 export async function clearUser() {
   try {
-    await API.post("/auth/logout");
+    await API.delete("/auth/refresh");
   } catch {
     // Cookie may already be gone; still clear local session.
   }

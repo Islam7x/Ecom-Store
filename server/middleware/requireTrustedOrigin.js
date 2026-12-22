@@ -1,4 +1,8 @@
-const { getAllowedOrigins, isAllowedOrigin, normalizeOrigin } = require("../lib/origins");
+const {
+  getAllowedOrigins,
+  isAllowedOrigin,
+  normalizeOrigin,
+} = require("../lib/origins");
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -19,7 +23,9 @@ const originFromReferer = (referer) => {
 const requireTrustedOrigin = (req, res, next) => {
   if (SAFE_METHODS.has(req.method)) return next();
 
-  const origin = normalizeOrigin(req.get("origin") || originFromReferer(req.get("referer")));
+  const origin = normalizeOrigin(
+    req.get("origin") || originFromReferer(req.get("referer")),
+  );
   if (!origin) return next();
 
   if (isAllowedOrigin(origin, getAllowedOrigins())) {

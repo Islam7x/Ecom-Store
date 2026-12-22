@@ -12,10 +12,13 @@ import {
   Navigate,
   useLocation,
 } from "react-router-dom";
+import { lazy, Suspense, useEffect, useState } from "react";
 import Home from "./pages/Home";
 import Cart from "./pages/Cart";
 import Success from "./pages/Success";
 import Login from "./pages/Login";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import Account from "./pages/Account";
 import Order from "./pages/Order";
 import ProductDetails from "./pages/ProductDetails";
@@ -23,31 +26,38 @@ import Wishlist from "./pages/Wishlist";
 import CategoryPage from "./pages/CategoryPage";
 import Help from "./pages/Help";
 import NotFound from "./pages/NotFound";
-import AdminDashboard from "./pages/AdminDashboard";
-import AdminProducts from "./pages/AdminProducts";
-import AdminOrders from "./pages/AdminOrders";
-import AdminUsers from "./pages/AdminUsers";
-import AdminSettings from "./pages/AdminSettings";
-import { useEffect, useState } from "react";
+import Forbidden from "./pages/Forbidden";
 import { API } from "./lib/api";
 
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const AdminProducts = lazy(() => import("./pages/AdminProducts"));
+const AdminOrders = lazy(() => import("./pages/AdminOrders"));
+const AdminUsers = lazy(() => import("./pages/AdminUsers"));
+const AdminSettings = lazy(() => import("./pages/AdminSettings"));
+
 function AdminRoute({ children }) {
-  const [isAdmin, setIsAdmin] = useState(null);
+  const location = useLocation();
+  const [access, setAccess] = useState("checking");
 
   useEffect(() => {
-    const checkAdminStatus = async () => {
-      try {
-        const response = await API.get("/auth/me");
-        setIsAdmin(Boolean(response.data?.isAdmin));
-      } catch {
-        setIsAdmin(false);
-      }
-    };
+    let active = true;
 
-    checkAdminStatus();
+    API.get("/auth/me")
+      .then((response) => {
+        if (!active) return;
+        setAccess(response.data?.isAdmin ? "admin" : "forbidden");
+      })
+      .catch((error) => {
+        if (!active) return;
+        setAccess(error.status === 401 ? "unauthenticated" : "forbidden");
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  if (isAdmin === null) {
+  if (access === "checking") {
     return (
       <div className="flex min-h-screen items-center justify-center text-[#474651]">
         Checking admin access...
@@ -55,8 +65,12 @@ function AdminRoute({ children }) {
     );
   }
 
-  if (!isAdmin) {
-    return <Navigate to="/login" replace />;
+  if (access === "unauthenticated") {
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  }
+
+  if (access === "forbidden") {
+    return <Forbidden />;
   }
 
   return children;
@@ -77,63 +91,73 @@ function AppContent() {
         </>
       )}
       <main className="flex-1">
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Login />} />
-          <Route path="/account" element={<Account />} />
-          <Route path="/" element={<Home />} />
-          <Route path="/products" element={<Home />} />
-          <Route path="/cart" element={<Cart />} />
-          <Route path="/wishlist" element={<Wishlist />} />
-          <Route path="/success" element={<Success />} />
-          <Route path="/orders" element={<Order />} />
-          <Route path="/product/:id" element={<ProductDetails />} />
-          <Route path="/category/:id" element={<CategoryPage />} />
-          <Route path="/help/:slug" element={<Help />} />
-          <Route path="/help" element={<Navigate to="/help/faq" replace />} />
+        <Suspense
+          fallback={
+            <div className="flex min-h-screen items-center justify-center text-[#474651]">
+              Loading...
+            </div>
+          }
+        >
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Login />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/account" element={<Account />} />
+            <Route path="/" element={<Home />} />
+            <Route path="/products" element={<Home />} />
+            <Route path="/cart" element={<Cart />} />
+            <Route path="/wishlist" element={<Wishlist />} />
+            <Route path="/success" element={<Success />} />
+            <Route path="/orders" element={<Order />} />
+            <Route path="/product/:id" element={<ProductDetails />} />
+            <Route path="/category/:id" element={<CategoryPage />} />
+            <Route path="/help/:slug" element={<Help />} />
+            <Route path="/help" element={<Navigate to="/help/faq" replace />} />
 
-          <Route
-            path="/admin"
-            element={
-              <AdminRoute>
-                <AdminDashboard />
-              </AdminRoute>
-            }
-          />
-          <Route
-            path="/admin/products"
-            element={
-              <AdminRoute>
-                <AdminProducts />
-              </AdminRoute>
-            }
-          />
-          <Route
-            path="/admin/orders"
-            element={
-              <AdminRoute>
-                <AdminOrders />
-              </AdminRoute>
-            }
-          />
-          <Route
-            path="/admin/users"
-            element={
-              <AdminRoute>
-                <AdminUsers />
-              </AdminRoute>
-            }
-          />
-          <Route
-            path="/admin/settings"
-            element={
-              <AdminRoute>
-                <AdminSettings />
-              </AdminRoute>
-            }
-          />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+            <Route
+              path="/admin"
+              element={
+                <AdminRoute>
+                  <AdminDashboard />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/admin/products"
+              element={
+                <AdminRoute>
+                  <AdminProducts />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/admin/orders"
+              element={
+                <AdminRoute>
+                  <AdminOrders />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/admin/users"
+              element={
+                <AdminRoute>
+                  <AdminUsers />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/admin/settings"
+              element={
+                <AdminRoute>
+                  <AdminSettings />
+                </AdminRoute>
+              }
+            />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
       </main>
       {!isAdminRoute && <Footer />}
     </div>

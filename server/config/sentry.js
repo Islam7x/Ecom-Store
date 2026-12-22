@@ -8,30 +8,23 @@
 
 const Sentry = require("@sentry/node");
 
+const isEnabled = () => Boolean(process.env.SENTRY_DSN);
+
 /**
- * Initialize Sentry error tracking
+ * Initialize Sentry error tracking.
+ * Must be called before routes are registered so auto-instrumentation works.
  */
-const initSentry = (app) => {
-  // Only initialize in production or if SENTRY_DSN is explicitly set
-  if (!process.env.SENTRY_DSN) {
-    console.log("⚠️  Sentry not configured (SENTRY_DSN not set)");
+const initSentry = () => {
+  if (!isEnabled()) {
+    if (process.env.NODE_ENV !== "test") {
+      console.log("⚠️  Sentry not configured (SENTRY_DSN not set)");
+    }
     return;
   }
 
   Sentry.init({
     dsn: process.env.SENTRY_DSN,
     environment: process.env.NODE_ENV || "development",
-    integrations: [
-      // Express integration for automatic middleware wrapping
-      new Sentry.Integrations.Express({
-        app: true,
-        request: true,
-        serverName: true,
-        transaction: true,
-        user: true,
-        ip: true,
-      }),
-    ],
     // Performance monitoring: sample 10% of transactions in production
     tracesSampleRate: process.env.NODE_ENV === "production" ? 0.1 : 1.0,
     // Release tracking (optional, for better grouping)
@@ -39,23 +32,30 @@ const initSentry = (app) => {
     // Environment-specific options
     ...(process.env.NODE_ENV === "production" && {
       // In production, don't send personally identifiable info
-      denyUrls: [/health/, /metrics/],
+      ignoreErrors: ["health", "metrics"],
       maxBreadcrumbs: 50,
     }),
   });
 
-  // Middleware to track request context
-  app.use(Sentry.Handlers.requestHandler());
-  app.use(Sentry.Handlers.errorHandler());
+  if (process.env.NODE_ENV !== "test") {
+    console.log("✅ Sentry initialized");
+  }
+};
 
-  console.log("✅ Sentry initialized");
+/**
+ * Register the Sentry Express error handler.
+ * Must be installed after all routes and before the application error handler.
+ */
+const setupSentryErrorHandler = (app) => {
+  if (!isEnabled()) return;
+  Sentry.setupExpressErrorHandler(app);
 };
 
 /**
  * Capture an exception with context
  */
 const captureException = (error, context = {}) => {
-  if (!process.env.SENTRY_DSN) return;
+  if (!isEnabled()) return;
 
   Sentry.captureException(error, {
     contexts: {
@@ -68,9 +68,10 @@ const captureException = (error, context = {}) => {
  * Capture a message
  */
 const captureMessage = (message, level = "info", context = {}) => {
-  if (!process.env.SENTRY_DSN) return;
+  if (!isEnabled()) return;
 
-  Sentry.captureMessage(message, level, {
+  Sentry.captureMessage(message, {
+    level,
     contexts: {
       custom: context,
     },
@@ -81,7 +82,7 @@ const captureMessage = (message, level = "info", context = {}) => {
  * Set user context for error tracking
  */
 const setUserContext = (userId, email = null) => {
-  if (!process.env.SENTRY_DSN) return;
+  if (!isEnabled()) return;
 
   Sentry.setUser({
     id: userId,
@@ -93,7 +94,7 @@ const setUserContext = (userId, email = null) => {
  * Clear user context
  */
 const clearUserContext = () => {
-  if (!process.env.SENTRY_DSN) return;
+  if (!isEnabled()) return;
 
   Sentry.setUser(null);
 };
@@ -102,7 +103,7 @@ const clearUserContext = () => {
  * Add breadcrumb for debugging
  */
 const addBreadcrumb = (message, category = "info", data = {}) => {
-  if (!process.env.SENTRY_DSN) return;
+  if (!isEnabled()) return;
 
   Sentry.addBreadcrumb({
     message,
@@ -113,17 +114,18 @@ const addBreadcrumb = (message, category = "info", data = {}) => {
 };
 
 /**
- * Flush pending events to Sentry
- * Call before server shutdown
+ * Flush pending events to Sentry.
+ * Call before server shutdown.
  */
 const flush = async (timeout = 2000) => {
-  if (!process.env.SENTRY_DSN) return;
+  if (!isEnabled()) return;
 
-  return Sentry.close(timeout);
+  return Sentry.flush(timeout);
 };
 
 module.exports = {
   initSentry,
+  setupSentryErrorHandler,
   captureException,
   captureMessage,
   setUserContext,

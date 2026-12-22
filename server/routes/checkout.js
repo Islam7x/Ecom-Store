@@ -1,5 +1,6 @@
 // server/routes/checkout.js
 const express = require("express");
+const { rateLimit } = require("express-rate-limit");
 const Joi = require("joi");
 const validate = require("../middleware/validate");
 const asyncHandler = require("../middleware/asyncHandler");
@@ -8,13 +9,21 @@ const ctrl = require("../controllers/checkoutController");
 
 const router = express.Router();
 
+const quoteLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: process.env.NODE_ENV === "test" ? 5000 : 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many quote requests. Please try again later." },
+});
+
 const checkoutSchema = Joi.object({
   items: Joi.array()
     .items(
       Joi.object({
         id: Joi.string().hex().length(24).required(),
         quantity: Joi.number().integer().min(1).max(100).required(),
-      })
+      }),
     )
     .min(1)
     .max(50)
@@ -40,7 +49,7 @@ const checkoutSchema = Joi.object({
 
 router.post(
   "/quote",
-  protect,
+  quoteLimiter,
   validate(checkoutSchema),
   asyncHandler(ctrl.quoteCheckout),
 );
@@ -50,6 +59,12 @@ router.post(
   protect,
   validate(checkoutSchema),
   asyncHandler(ctrl.createCheckoutSession),
+);
+
+router.get(
+  "/session/:sessionId",
+  protect,
+  asyncHandler(ctrl.getCheckoutSessionStatus),
 );
 
 module.exports = router;

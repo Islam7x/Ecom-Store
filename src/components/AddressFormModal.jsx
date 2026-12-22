@@ -30,7 +30,9 @@ const applyGeoFields = (suggested) => {
   return {
     country: suggested.country || "Egypt",
     cityArea: suggested.cityArea || "",
-    governorate: resolveGovernorate(suggested.governorate || matched.governorate),
+    governorate: resolveGovernorate(
+      suggested.governorate || matched.governorate,
+    ),
     district: suggested.district || matched.name,
     street: suggested.street || "",
   };
@@ -124,7 +126,10 @@ const AddressFormModalContent = ({ onClose }) => {
         className="relative z-10 max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-2xl"
       >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#e5e1e9] bg-white px-6 py-4">
-          <h2 id="address-modal-title" className="text-xl font-bold text-[#1b1b21]">
+          <h2
+            id="address-modal-title"
+            className="text-xl font-bold text-[#1b1b21]"
+          >
             Add an address
           </h2>
           <button

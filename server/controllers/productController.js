@@ -19,11 +19,17 @@ exports.getProducts = async (req, res) => {
     const parsedMin = minPrice === undefined ? undefined : Number(minPrice);
     const parsedMax = maxPrice === undefined ? undefined : Number(maxPrice);
     if (
-      (parsedMin !== undefined && (!Number.isFinite(parsedMin) || parsedMin < 0)) ||
-      (parsedMax !== undefined && (!Number.isFinite(parsedMax) || parsedMax < 0)) ||
-      (parsedMin !== undefined && parsedMax !== undefined && parsedMin > parsedMax)
+      (parsedMin !== undefined &&
+        (!Number.isFinite(parsedMin) || parsedMin < 0)) ||
+      (parsedMax !== undefined &&
+        (!Number.isFinite(parsedMax) || parsedMax < 0)) ||
+      (parsedMin !== undefined &&
+        parsedMax !== undefined &&
+        parsedMin > parsedMax)
     ) {
-      return res.status(400).json({ message: "Price filters must be valid non-negative ranges" });
+      return res
+        .status(400)
+        .json({ message: "Price filters must be valid non-negative ranges" });
     }
 
     filter.price = {};

@@ -182,7 +182,12 @@ exports.deleteUser = async (req, res) => {
 
     res.json({
       message: "User account deactivated",
-      user: { _id: user._id, name: user.name, email: user.email, isActive: false },
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        isActive: false,
+      },
     });
   } catch (error) {
     res.status(500).json({ message: error.message });

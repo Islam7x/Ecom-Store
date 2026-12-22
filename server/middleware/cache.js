@@ -1,70 +1,83 @@
-const redis = require("redis");
+const logger = require("../lib/logger");
 
-// Initialize Redis client (optional, only if REDIS_URL is set)
+// Redis is an optional dependency: caching is enabled only when REDIS_URL is set.
+// Require the client lazily so test/development processes without Redis do not
+// start its command-deadline timers.
 let redisClient = null;
+let connected = false;
 
 if (process.env.REDIS_URL) {
+  const redis = require("redis");
   redisClient = redis.createClient({
     url: process.env.REDIS_URL,
     socket: {
-      reconnectStrategy: (retries) => Math.min(retries * 50, 500),
+      reconnectStrategy: (retries) => Math.min(retries * 100, 3000),
     },
   });
 
   redisClient.on("error", (err) => {
-    console.warn("Redis error:", err);
-    redisClient = null; // Disable caching if Redis fails
+    connected = false;
+    logger.warn("Redis error", { error: err.message });
   });
 
-  redisClient.on("connect", () => {
-    console.log("Redis connected");
+  redisClient.on("ready", () => {
+    connected = true;
+    logger.info("Redis connected");
+  });
+
+  redisClient.on("end", () => {
+    connected = false;
   });
 
   redisClient.connect().catch((err) => {
-    console.warn("Failed to connect to Redis:", err);
-    redisClient = null;
+    connected = false;
+    logger.warn("Failed to connect to Redis; caching disabled", {
+      error: err.message,
+    });
   });
 }
 
+const clientReady = () =>
+  Boolean(redisClient && connected && redisClient.isReady);
+
 /**
- * Cache middleware: Check cache before executing controller
- * Usage: app.get('/api/products', cache('products:all', 300), controller);
- * @param {string} key - Cache key
- * @param {number} ttl - Time to live in seconds
+ * Cache middleware: serve cached JSON when available and cache successful
+ * controller responses on the way out.
  */
 const cacheMiddleware = (key, ttl = 300) => {
   return async (req, res, next) => {
-    if (!redisClient) {
-      return next(); // Skip caching if Redis not available
+    if (!clientReady()) {
+      return next();
     }
 
     try {
       const cached = await redisClient.get(key);
       if (cached) {
-        console.log(`Cache hit: ${key}`);
         res.set("X-Cache", "HIT");
         return res.json(JSON.parse(cached));
       }
     } catch (err) {
-      console.warn(`Cache get error for ${key}:`, err);
+      logger.warn("Cache read failed", { key, error: err.message });
     }
 
-    // Store original json method
     const originalJson = res.json.bind(res);
 
-    // Override json method to cache response
     res.json = function (data) {
-      if (!redisClient) {
-        return originalJson(data);
-      }
-
-      try {
-        redisClient.setEx(key, ttl, JSON.stringify(data)).catch((err) => {
-          console.warn(`Cache set error for ${key}:`, err);
-        });
-        res.set("X-Cache", "MISS");
-      } catch (err) {
-        console.warn(`Error caching response for ${key}:`, err);
+      if (clientReady() && res.statusCode < 400) {
+        try {
+          const serialized = JSON.stringify(data);
+          Promise.resolve(redisClient.setEx(key, ttl, serialized)).catch(
+            (err) => {
+              logger.warn("Cache write failed", { key, error: err.message });
+            },
+          );
+          res.set("X-Cache", "MISS");
+        } catch (err) {
+          logger.warn("Cache serialization failed", {
+            key,
+            error: err.message,
+          });
+        }
       }
 
       return originalJson(data);
@@ -75,48 +88,78 @@ const cacheMiddleware = (key, ttl = 300) => {
 };
 
 /**
- * Invalidate cache pattern
- * Usage: await invalidateCache('products:*');
- * @param {string} pattern - Pattern to invalidate (supports wildcards)
+ * Invalidate keys matching a glob pattern using SCAN (never blocks Redis with
+ * the O(N) KEYS command).
  */
 const invalidateCache = async (pattern) => {
-  if (!redisClient) return;
+  if (!clientReady()) return;
 
   try {
-    const keys = await redisClient.keys(pattern);
-    if (keys.length > 0) {
-      await redisClient.del(keys);
-      console.log(`Invalidated ${keys.length} cache keys matching ${pattern}`);
+    let cursor = 0;
+    let deleted = 0;
+
+    do {
+      const reply = await redisClient.scan(cursor, {
+        MATCH: pattern,
+        COUNT: 100,
+      });
+      cursor = Number(reply.cursor) || 0;
+      if (reply.keys.length > 0) {
+        await redisClient.del(reply.keys);
+        deleted += reply.keys.length;
+      }
+    } while (cursor !== 0);
+
+    if (deleted > 0) {
+      logger.info("Cache invalidated", { pattern, keys: deleted });
     }
   } catch (err) {
-    console.warn(`Cache invalidation error for ${pattern}:`, err);
+    logger.warn("Cache invalidation failed", { pattern, error: err.message });
   }
 };
 
 /**
- * Invalidate single cache key
- * @param {string} key - Cache key to invalidate
+ * Invalidate a single cache key.
  */
 const invalidateCacheKey = async (key) => {
-  if (!redisClient) return;
+  if (!clientReady()) return;
 
   try {
     await redisClient.del(key);
-    console.log(`Invalidated cache key: ${key}`);
   } catch (err) {
-    console.warn(`Cache invalidation error for ${key}:`, err);
+    logger.warn("Cache key invalidation failed", { key, error: err.message });
   }
 };
 
 /**
- * Get Redis client (useful for custom caching logic)
+ * Get Redis client (useful for custom caching logic).
  */
 const getRedisClient = () => redisClient;
 
 /**
- * Check if Redis is connected
+ * Check whether Redis is actually connected and ready.
  */
-const isRedisConnected = () => redisClient !== null;
+const isRedisConnected = () => clientReady();
+
+/**
+ * Close the Redis connection during graceful shutdown.
+ */
+const closeRedis = async () => {
+  if (!redisClient) return;
+  try {
+    if (redisClient.isOpen) {
+      await redisClient.quit();
+    }
+  } catch {
+    try {
+      await redisClient.disconnect();
+    } catch {
+      // Ignore shutdown errors.
+    }
+  } finally {
+    connected = false;
+  }
+};
 
 module.exports = {
   cacheMiddleware,
@@ -124,4 +167,5 @@ module.exports = {
   invalidateCacheKey,
   getRedisClient,
   isRedisConnected,
+  closeRedis,
 };

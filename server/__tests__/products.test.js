@@ -48,7 +48,11 @@ describe("Product Endpoints", () => {
 
   test("GET /api/products -> Should filter by category", async () => {
     await Product.create(dummyProduct);
-    await Product.create({ ...dummyProduct, name: "Shirt", category: "Fashion" });
+    await Product.create({
+      ...dummyProduct,
+      name: "Shirt",
+      category: "Fashion",
+    });
 
     const res = await request(app)
       .get("/api/products")
@@ -62,9 +66,7 @@ describe("Product Endpoints", () => {
   test("GET /api/products/:id -> Should return a single product", async () => {
     const p = await Product.create(dummyProduct);
 
-    const res = await request(app)
-      .get(`/api/products/${p._id}`)
-      .expect(200);
+    const res = await request(app).get(`/api/products/${p._id}`).expect(200);
 
     expect(res.body.name).toBe(dummyProduct.name);
   });

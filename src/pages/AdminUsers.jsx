@@ -1,11 +1,15 @@
 // src/pages/AdminUsers.jsx
 import { useCallback, useEffect, useState } from "react";
-import { Search, Eye, Shield, ShieldOff } from "lucide-react";
+import { Search, Shield, ShieldOff } from "lucide-react";
 import AdminLayout from "../components/admin/AdminLayout";
 import AdminTable from "../components/admin/AdminTable";
+import ConfirmDialog from "../components/admin/ConfirmDialog";
 import { API } from "../lib/api";
+import { useNotification } from "../hooks/useNotification";
+import { formatMoney } from "../lib/format";
 
 export default function AdminUsers() {
+  const { success: notifySuccess, error: notifyError } = useNotification();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
@@ -14,6 +18,8 @@ export default function AdminUsers() {
   const [roleFilter, setRoleFilter] = useState("");
   const [selectedUser, setSelectedUser] = useState(null);
   const [showDetails, setShowDetails] = useState(false);
+  const [updating, setUpdating] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(null);
 
   const fetchUsers = useCallback(async () => {
     try {
@@ -26,14 +32,14 @@ export default function AdminUsers() {
           isAdmin: roleFilter ? roleFilter === "admin" : undefined,
         },
       });
-      setUsers(response.data.users);
-      setTotalPages(response.data.pages);
+      setUsers(response.data.users || []);
+      setTotalPages(response.data.pages || 1);
     } catch (error) {
-      console.error("Failed to fetch users:", error);
+      notifyError(error.message || "Failed to fetch users");
     } finally {
       setLoading(false);
     }
-  }, [currentPage, roleFilter, search]);
+  }, [currentPage, roleFilter, search, notifyError]);
 
   useEffect(() => {
     const timeoutId = setTimeout(fetchUsers, 0);
@@ -43,38 +49,53 @@ export default function AdminUsers() {
   const handleViewDetails = async (user) => {
     try {
       const response = await API.get(`/admin/users/${user._id}`);
-      setSelectedUser(response.data.user);
+      const { user: details, stats } = response.data;
+      setSelectedUser({
+        ...details,
+        orders: stats?.totalOrders ?? 0,
+        totalSpent: stats?.totalSpent ?? 0,
+        avgOrderValue: stats?.avgOrderValue ?? 0,
+      });
       setShowDetails(true);
     } catch (error) {
-      console.error("Failed to fetch user details:", error);
+      notifyError(error.message || "Failed to fetch user details");
     }
   };
 
   const handleToggleAdmin = async (userId, currentIsAdmin) => {
+    setUpdating(true);
     try {
-      await API.put(`/admin/users/${userId}/role`, {
+      const { data } = await API.put(`/admin/users/${userId}/role`, {
         isAdmin: !currentIsAdmin,
       });
+      notifySuccess(data?.message || "User role updated");
+      setSelectedUser((current) =>
+        current && current._id === userId
+          ? { ...current, isAdmin: !currentIsAdmin }
+          : current,
+      );
       fetchUsers();
-      if (selectedUser && selectedUser._id === userId) {
-        setSelectedUser({ ...selectedUser, isAdmin: !currentIsAdmin });
-      }
     } catch (error) {
-      console.error("Failed to update user role:", error);
+      notifyError(error.message || "Failed to update user role");
+    } finally {
+      setUpdating(false);
     }
   };
 
-  const handleDeleteUser = async (userId) => {
-    if (window.confirm("Are you sure you want to delete this user account?")) {
-      try {
-        await API.delete(`/admin/users/${userId}`);
-        setShowDetails(false);
-        setSelectedUser(null);
-        fetchUsers();
-      } catch (error) {
-        console.error("Failed to delete user:", error);
-        alert(error.response?.data?.message || "Failed to delete user");
-      }
+  const handleDeleteUser = async () => {
+    if (!confirmDelete) return;
+    setUpdating(true);
+    try {
+      await API.delete(`/admin/users/${confirmDelete._id}`);
+      notifySuccess("User account deactivated");
+      setConfirmDelete(null);
+      setShowDetails(false);
+      setSelectedUser(null);
+      fetchUsers();
+    } catch (error) {
+      notifyError(error.message || "Failed to delete user");
+    } finally {
+      setUpdating(false);
     }
   };
 
@@ -141,7 +162,7 @@ export default function AdminUsers() {
           {
             key: "totalSpent",
             label: "Total Spent",
-            render: (v) => `$${v.toFixed(2)}`,
+            render: (v) => formatMoney(v),
           },
           {
             key: "createdAt",
@@ -238,18 +259,13 @@ export default function AdminUsers() {
                 <div className="bg-green-50 p-4 rounded-lg">
                   <p className="text-sm text-gray-600">Total Spent</p>
                   <p className="text-2xl font-bold text-green-600">
-                    ${selectedUser.totalSpent?.toFixed(2) || "0.00"}
+                    {formatMoney(selectedUser.totalSpent)}
                   </p>
                 </div>
                 <div className="bg-purple-50 p-4 rounded-lg">
                   <p className="text-sm text-gray-600">Avg Order Value</p>
                   <p className="text-2xl font-bold text-purple-600">
-                    $
-                    {selectedUser.orders > 0
-                      ? (selectedUser.totalSpent / selectedUser.orders).toFixed(
-                          2,
-                        )
-                      : "0.00"}
+                    {formatMoney(selectedUser.avgOrderValue)}
                   </p>
                 </div>
               </div>
@@ -267,7 +283,8 @@ export default function AdminUsers() {
                 onClick={() =>
                   handleToggleAdmin(selectedUser._id, selectedUser.isAdmin)
                 }
-                className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-white ${
+                disabled={updating}
+                className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-white disabled:opacity-60 ${
                   selectedUser.isAdmin
                     ? "bg-orange-600 hover:bg-orange-700"
                     : "bg-purple-600 hover:bg-purple-700"
@@ -286,15 +303,30 @@ export default function AdminUsers() {
                 )}
               </button>
               <button
-                onClick={() => handleDeleteUser(selectedUser._id)}
-                className="flex-1 px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700"
+                onClick={() => setConfirmDelete(selectedUser)}
+                disabled={updating}
+                className="flex-1 px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-60"
               >
-                Delete Account
+                Deactivate Account
               </button>
             </div>
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmDelete)}
+        title="Deactivate this account?"
+        message={
+          confirmDelete
+            ? `${confirmDelete.name || confirmDelete.email} will no longer be able to sign in, and all active sessions will be revoked.`
+            : ""
+        }
+        confirmLabel="Deactivate account"
+        busy={updating}
+        onConfirm={handleDeleteUser}
+        onCancel={() => setConfirmDelete(null)}
+      />
     </AdminLayout>
   );
 }

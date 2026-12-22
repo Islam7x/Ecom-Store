@@ -1,33 +1,34 @@
-const jwt = require('jsonwebtoken');
-const User = require('../models/User');
-
-const JWT_SECRET = process.env.JWT_SECRET;
-if (!JWT_SECRET) {
-  console.error('FATAL: JWT_SECRET environment variable is not set.');
-  process.exit(1);
-}
+const User = require("../models/User");
+const { ACCESS_COOKIE, verifyAccessToken } = require("../lib/authTokens");
 
 const protect = async (req, res, next) => {
-  const token = req.cookies.token;
+  const token = req.cookies[ACCESS_COOKIE];
   if (!token) {
-    return res.status(401).json({ message: 'Not authorized, please login' });
+    return res.status(401).json({ message: "Not authorized, please login" });
   }
+
+  let decoded;
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
-    req.user = await User.findById(decoded.id).select("-password +tokenVersion");
-    if (!req.user) {
-      return res.status(401).json({ message: 'User not found' });
-    }
-    if (req.user.isActive === false) {
-      return res.status(401).json({ message: "Account is disabled" });
-    }
-    if ((decoded.tv || 0) !== (req.user.tokenVersion || 0)) {
-      return res.status(401).json({ message: "Session is no longer valid" });
-    }
-    next();
+    decoded = verifyAccessToken(token);
   } catch {
-    res.status(401).json({ message: 'Token expired or invalid' });
+    return res.status(401).json({ message: "Token expired or invalid" });
   }
+
+  const user = await User.findById(decoded.id).select(
+    "-password +tokenVersion",
+  );
+  if (!user) {
+    return res.status(401).json({ message: "User not found" });
+  }
+  if (user.isActive === false) {
+    return res.status(401).json({ message: "Account is disabled" });
+  }
+  if (decoded.tv !== (user.tokenVersion || 0)) {
+    return res.status(401).json({ message: "Session is no longer valid" });
+  }
+
+  req.user = user;
+  return next();
 };
 
-module.exports = { protect, JWT_SECRET };
+module.exports = { protect };

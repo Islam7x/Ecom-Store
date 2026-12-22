@@ -48,7 +48,8 @@ const LocationSelector = ({ variant = "compact" }) => {
               <p className="text-sm text-[#474651]">
                 {location?.shippingCost === 0
                   ? "Free delivery"
-                  : `$${Number(location?.shippingCost ?? 0).toFixed(2)} shipping`} · {location?.deliveryDays ?? "1–2"} business days
+                  : `$${Number(location?.shippingCost ?? 0).toFixed(2)} shipping`}{" "}
+                · {location?.deliveryDays ?? "1–2"} business days
               </p>
             </>
           )}

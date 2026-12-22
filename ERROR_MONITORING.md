@@ -51,7 +51,7 @@ All errors include:
 ```json
 {
   "method": "POST",
-  "url": "/api/auth/register",
+  "url": "/api/checkout/session",
   "userId": "user-id-or-null",
   "userEmail": "user@example.com",
   "ip": "192.168.1.1",
@@ -60,25 +60,25 @@ All errors include:
 }
 ```
 
-### Example: Authentication Error
+### Example: Server Error
 
 ```javascript
-// User tries to register with existing email
-// Error is caught and logged:
+// A database or pricing failure is thrown while creating a checkout session
+// Error is caught by the Express error handler and logged:
 
-[ERROR] POST /api/auth/register: Duplicate value for: email
+[ERROR] POST /api/checkout/session: Insufficient stock for "Premium Watch"
 
 // Sentry captures:
 {
   "event_id": "abc123",
-  "message": "Duplicate value for: email",
+  "message": "Insufficient stock for \"Premium Watch\"",
   "level": "error",
   "platform": "node",
   "contexts": {
     "custom": {
       "method": "POST",
-      "url": "/api/auth/register",
-      "userId": "anonymous"
+      "url": "/api/checkout/session",
+      "userId": "user-id"
     }
   }
 }
@@ -187,13 +187,14 @@ Response:
 
 ### Deep Health Check
 
-Detailed health check for monitoring dashboards:
+Detailed health check for monitoring dashboards. It is protected by admin auth:
 
 ```bash
-curl http://localhost:5000/api/admin/health/deep
+curl -b cookies.txt http://localhost:5000/api/admin/health/deep
 ```
 
-Includes database version, uptime, and detailed diagnostics.
+Includes database version, uptime, and detailed diagnostics. Without an admin
+session it returns `401`/`403`.
 
 ### Health Check Status Codes
 
@@ -220,7 +221,7 @@ Checks:
 mongosh --eval "db.adminCommand('ping')"
 
 # Reconnect manually
-npm run dev
+npm --prefix server run dev
 ```
 
 #### 2. Redis
@@ -290,15 +291,15 @@ Health checks are automatically available:
 # Simple health check
 curl https://your-service.onrender.com/health
 
-# Deep health check
-curl https://your-service.onrender.com/api/admin/health/deep
+# Deep health check (admin session cookie required)
+curl -b cookies.txt https://your-service.onrender.com/api/admin/health/deep
 ```
 
 ### External Monitoring Services
 
 #### Option 1: UptimeRobot
 
-1. Create account at [uptime.robot](https://uptime.robot)
+1. Create account at [uptimerobot.com](https://uptimerobot.com)
 2. Add monitor for `https://your-service.onrender.com/health`
 3. Set frequency: check every 5 minutes
 4. Configure alerts for downtime
@@ -393,7 +394,7 @@ In Sentry Dashboard:
 
 ```bash
 # Start server and capture logs
-npm run dev 2>&1 | tee server.log
+npm --prefix server run dev 2>&1 | tee server.log
 
 # View errors
 grep "\[ERROR\]" server.log
@@ -438,25 +439,23 @@ Before deploying to production:
 ## Example: Complete Error Flow
 
 ```
-1. User tries to login with wrong password
+1. User attempts checkout while stock changed concurrently
    ↓
-2. Validation passes, password comparison fails
+2. Controller throws: "Insufficient stock..."
    ↓
-3. Controller throws error: "Invalid email or password"
+3. Error caught by Express error handler
    ↓
-4. Error caught by Express error handler
+4. captureException() sends to Sentry
    ↓
-5. captureException() sends to Sentry
+5. Sentry receives error with request/user context
    ↓
-6. Sentry receives error with context
+6. Alert triggered (if configured)
    ↓
-7. Alert triggered (if configured)
+7. Admin notified via email/Slack
    ↓
-8. Admin notified via email/Slack
+8. Admin investigates in Sentry dashboard
    ↓
-9. Admin investigates in Sentry dashboard
-   ↓
-10. Error resolved, issue closed
+9. Error resolved, issue closed
 ```
 
 ---
@@ -467,8 +466,8 @@ Before deploying to production:
 
 1. Check `SENTRY_DSN` is set correctly
 2. Verify DSN has not been revoked in Sentry
-3. Check NODE_ENV (Sentry is disabled in "test")
-4. Verify error is being thrown (not silently caught)
+3. Confirm the environment has `SENTRY_DSN` set (without it, Sentry is disabled)
+4. Verify the error passes through the Express error handler or is manually captured
 
 ### Health check returns 503
 

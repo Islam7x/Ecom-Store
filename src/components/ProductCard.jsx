@@ -2,7 +2,12 @@ import { Link, useNavigate } from "react-router-dom";
 import { Heart } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
-import { formatMoney, isRecentlyAdded, PLACEHOLDER_IMAGE, productId } from "../lib/format";
+import {
+  formatMoney,
+  isRecentlyAdded,
+  PLACEHOLDER_IMAGE,
+  productId,
+} from "../lib/format";
 
 const ProductCard = ({ product }) => {
   const navigate = useNavigate();
@@ -60,7 +65,9 @@ const ProductCard = ({ product }) => {
         >
           <Heart
             size={18}
-            className={saved ? "fill-[#ba1a1a] text-[#ba1a1a]" : "text-[#474651]"}
+            className={
+              saved ? "fill-[#ba1a1a] text-[#ba1a1a]" : "text-[#474651]"
+            }
           />
         </button>
         {isSoldOut && (

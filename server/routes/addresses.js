@@ -16,8 +16,8 @@ const addressSchema = Joi.object({
   district: Joi.string().allow("").optional(),
   governorate: Joi.string().trim().required(),
   landmark: Joi.string().allow("").optional(),
-  addressType: Joi.string().valid("home", "office").default("home"),
-  isDefault: Joi.boolean().default(false),
+  addressType: Joi.string().valid("home", "office").optional(),
+  isDefault: Joi.boolean().optional(),
 });
 
 router.get("/", protect, ctrl.getAddresses);

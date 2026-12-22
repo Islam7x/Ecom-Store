@@ -1,8 +1,11 @@
 // src/pages/AdminProducts.jsx
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Edit, Trash2, Search, X } from "lucide-react";
+import { Plus, Edit, Trash2, Search } from "lucide-react";
 import AdminLayout from "../components/admin/AdminLayout";
+import ConfirmDialog from "../components/admin/ConfirmDialog";
 import { API } from "../lib/api";
+import { useNotification } from "../hooks/useNotification";
+import { formatMoney } from "../lib/format";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import {
@@ -16,14 +19,17 @@ import {
 } from "../components/ui/Dialog";
 
 export default function AdminProducts() {
+  const { success: notifySuccess, error: notifyError } = useNotification();
   const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [search, setSearch] = useState("");
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [saveLoading, setSaveLoading] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     price: "",
@@ -42,11 +48,11 @@ export default function AdminProducts() {
       setProducts(response.data.products || []);
       setTotalPages(response.data.pages || 1);
     } catch (error) {
-      console.error("Failed to fetch products:", error);
+      notifyError(error.message || "Failed to fetch products");
     } finally {
       setLoading(false);
     }
-  }, [currentPage, search]);
+  }, [currentPage, search, notifyError]);
 
   useEffect(() => {
     const timeoutId = setTimeout(fetchProducts, 0);
@@ -66,16 +72,20 @@ export default function AdminProducts() {
     setShowModal(true);
   };
 
-  const handleDelete = async (product) => {
-    if (window.confirm(`Delete product "${product.name}"?`)) {
-      try {
-        await API.delete(`/admin/products/${product._id}`);
-        fetchProducts();
-        // Trigger event to refresh home page
-        window.dispatchEvent(new Event("products:updated"));
-      } catch (error) {
-        console.error("Failed to delete product:", error);
-      }
+  const handleDelete = async () => {
+    if (!confirmDelete) return;
+    setDeleting(true);
+    try {
+      await API.delete(`/admin/products/${confirmDelete._id}`);
+      notifySuccess("Product deleted");
+      setConfirmDelete(null);
+      fetchProducts();
+      // Trigger event to refresh home page
+      window.dispatchEvent(new Event("products:updated"));
+    } catch (error) {
+      notifyError(error.message || "Failed to delete product");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -117,19 +127,27 @@ export default function AdminProducts() {
     e.preventDefault();
     try {
       setSaveLoading(true);
+      const payload = {
+        name: formData.name.trim(),
+        price: Number(formData.price),
+        stock: Number(formData.stock),
+        description: formData.description.trim(),
+        category: formData.category.trim(),
+        image: formData.image.trim(),
+      };
       if (selectedProduct) {
-        await API.put(`/admin/products/${selectedProduct._id}`, formData);
+        await API.put(`/admin/products/${selectedProduct._id}`, payload);
+        notifySuccess("Product updated");
       } else {
-        const response = await API.post("/admin/products", formData);
-        console.log("Product created:", response.data);
+        await API.post("/admin/products", payload);
+        notifySuccess("Product created");
       }
       // Trigger event for other components to refresh
       window.dispatchEvent(new Event("products:updated"));
       handleCloseModal();
       fetchProducts();
     } catch (error) {
-      console.error("Failed to save product:", error);
-      alert(error.message || "Failed to save product");
+      notifyError(error.message || "Failed to save product");
     } finally {
       setSaveLoading(false);
     }
@@ -218,7 +236,7 @@ export default function AdminProducts() {
                       {product.category}
                     </td>
                     <td className="px-6 py-4 text-sm text-slate-900 font-semibold">
-                      ${product.price.toFixed(2)}
+                      {formatMoney(product.price)}
                     </td>
                     <td className="px-6 py-4 text-sm text-slate-600">
                       {product.stock}
@@ -241,7 +259,7 @@ export default function AdminProducts() {
                         Edit
                       </button>
                       <button
-                        onClick={() => handleDelete(product)}
+                        onClick={() => setConfirmDelete(product)}
                         className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-red-100 text-red-700 hover:bg-red-200 transition"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -404,6 +422,20 @@ export default function AdminProducts() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={Boolean(confirmDelete)}
+        title="Delete this product?"
+        message={
+          confirmDelete
+            ? `"${confirmDelete.name}" will be removed from the storefront.`
+            : ""
+        }
+        confirmLabel="Delete product"
+        busy={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDelete(null)}
+      />
     </AdminLayout>
   );
 }

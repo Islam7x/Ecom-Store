@@ -25,7 +25,9 @@ const normalizeItems = (items) => {
 const resolveDeliveryLocation = (locationInput) => {
   const deliveryLocation = locationInput
     ? DELIVERY_LOCATIONS.find((location) => location.id === locationInput.id)
-    : DELIVERY_LOCATIONS.find((location) => location.id === DEFAULT_LOCATION_ID);
+    : DELIVERY_LOCATIONS.find(
+        (location) => location.id === DEFAULT_LOCATION_ID,
+      );
 
   if (!deliveryLocation) {
     const error = new Error("Selected delivery location is unavailable");
@@ -36,7 +38,12 @@ const resolveDeliveryLocation = (locationInput) => {
   return deliveryLocation;
 };
 
-const priceCheckout = async ({ items, location, couponCode, now = new Date() }) => {
+const priceCheckout = async ({
+  items,
+  location,
+  couponCode,
+  now = new Date(),
+}) => {
   const orderItemsRequest = normalizeItems(items);
   const productIds = orderItemsRequest.map((item) => item.id);
   const storeItems = await Product.find({
@@ -60,6 +67,14 @@ const priceCheckout = async ({ items, location, couponCode, now = new Date() }) 
     const product = storeItems.find(
       (candidate) => candidate._id.toString() === item.id,
     );
+    if ((Number(product.stock) || 0) < item.quantity) {
+      const error = new Error(
+        `Insufficient stock for "${product.name}". Requested ${item.quantity}, available ${Number(product.stock) || 0}.`,
+      );
+      error.status = 409;
+      error.code = "INSUFFICIENT_STOCK";
+      throw error;
+    }
     return {
       product: product._id,
       name: product.name,

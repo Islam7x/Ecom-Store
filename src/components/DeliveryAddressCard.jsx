@@ -27,7 +27,9 @@ const DeliveryAddressCard = ({ onAddAddress }) => {
           <div className="flex items-start gap-3">
             <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#006b5f]" />
             <div className="min-w-0 flex-1">
-              <p className="font-semibold text-[#1b1b21]">{selectedAddress.fullName}</p>
+              <p className="font-semibold text-[#1b1b21]">
+                {selectedAddress.fullName}
+              </p>
               <p className="mt-1 text-sm text-[#474651]">
                 {selectedAddress.building && `${selectedAddress.building}, `}
                 {selectedAddress.street}
@@ -38,17 +40,21 @@ const DeliveryAddressCard = ({ onAddAddress }) => {
               </p>
               <p className="mt-1 text-sm text-[#777682]">
                 +20 {selectedAddress.mobile}
-                {selectedAddress.landmark && ` · Near ${selectedAddress.landmark}`}
+                {selectedAddress.landmark &&
+                  ` · Near ${selectedAddress.landmark}`}
               </p>
               <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-[#006b5f]">
-                {selectedAddress.addressType === "office" ? "Office delivery" : "Home delivery"}
+                {selectedAddress.addressType === "office"
+                  ? "Office delivery"
+                  : "Home delivery"}
               </p>
             </div>
           </div>
         </div>
       ) : (
         <div className="rounded-xl border border-dashed border-[#c8c5d3] bg-white p-4 text-sm text-[#474651]">
-          No saved address yet. Add one for accurate delivery, or choose a city below.
+          No saved address yet. Add one for accurate delivery, or choose a city
+          below.
         </div>
       )}
 
@@ -78,7 +84,9 @@ const DeliveryAddressCard = ({ onAddAddress }) => {
                     {address.cityArea}, {address.governorate}
                   </p>
                 </div>
-                {isActive && <Check className="h-4 w-4 shrink-0 text-[#006b5f]" />}
+                {isActive && (
+                  <Check className="h-4 w-4 shrink-0 text-[#006b5f]" />
+                )}
               </button>
             );
           })}

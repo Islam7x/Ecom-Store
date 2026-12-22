@@ -1,10 +1,17 @@
 const path = require("path");
 
-require("dotenv").config();
-require("dotenv").config({ path: path.resolve(__dirname, "..", ".env") });
-require("dotenv").config({ path: path.resolve(__dirname, "..", "..", ".env") });
+require("dotenv").config({ quiet: true });
+require("dotenv").config({
+  path: path.resolve(__dirname, "..", ".env"),
+  quiet: true,
+});
+require("dotenv").config({
+  path: path.resolve(__dirname, "..", "..", ".env"),
+  quiet: true,
+});
 require("dotenv").config({
   path: path.resolve(__dirname, "..", "..", ".env.local"),
+  quiet: true,
 });
 
 const mongoose = require("mongoose");
@@ -22,13 +29,13 @@ const seedProducts = async () => {
   try {
     const response = await fetch("https://dummyjson.com/products?limit=20");
     const data = await response.json();
-    fakeProducts = data.products.map(item => ({
+    fakeProducts = data.products.map((item) => ({
       name: item.title,
       description: item.description,
       price: item.price,
-      image: item.thumbnail, 
+      image: item.thumbnail,
       stock: item.stock || 50,
-      category: item.category
+      category: item.category,
     }));
   } catch (err) {
     console.error("Failed to fetch from fake api:", err);

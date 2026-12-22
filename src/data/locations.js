@@ -104,7 +104,11 @@ const haversineKm = (lat1, lng1, lat2, lng2) => {
   return earthRadius * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 };
 
-export const findNearestLocation = (lat, lng, locations = DELIVERY_LOCATIONS) => {
+export const findNearestLocation = (
+  lat,
+  lng,
+  locations = DELIVERY_LOCATIONS,
+) => {
   let nearest = locations[0];
   let minDistance = Infinity;
 

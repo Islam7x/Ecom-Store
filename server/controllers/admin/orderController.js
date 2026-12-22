@@ -1,5 +1,9 @@
 const Order = require("../../models/Order");
+const User = require("../../models/User");
+const StoreSettings = require("../../models/Setting");
 const { safeSearchPattern } = require("../../lib/query");
+const { sendMail } = require("../../lib/mailer");
+const logger = require("../../lib/logger");
 const {
   REVENUE_ORDER_STATUSES,
   cancelPendingOrder,
@@ -85,6 +89,31 @@ exports.updateOrderStatus = async (req, res) => {
     statusEvent(status, "admin", `Marked as ${status} by store staff`),
   );
   await order.save();
+
+  if (status === "shipped") {
+    try {
+      const [customer, settings] = await Promise.all([
+        User.findById(order.user).select("email name").lean(),
+        StoreSettings.findOne({ key: "store" }).select("notifications").lean(),
+      ]);
+      if (
+        customer?.email &&
+        settings?.notifications?.emailOnOrderShipped !== false
+      ) {
+        await sendMail({
+          to: customer.email,
+          subject: `Order ${order._id} shipped`,
+          text: `Hi${customer.name ? ` ${customer.name}` : ""}, your order ${order._id} has been shipped.`,
+        });
+      }
+    } catch (error) {
+      logger.error("Order shipped email failed", {
+        error: error.message,
+        orderId: order._id.toString(),
+      });
+    }
+  }
+
   res.json(order);
 };
 
@@ -121,7 +150,10 @@ exports.cancelOrder = async (req, res) => {
     actor: "admin",
     note: "Cancelled by store staff",
   });
-  res.json({ message: "Checkout reservation cancelled and stock released", order: cancelled });
+  res.json({
+    message: "Checkout reservation cancelled and stock released",
+    order: cancelled,
+  });
 };
 
 // GET /api/admin/orders/stats/summary
@@ -131,7 +163,13 @@ exports.getOrderStats = async (_req, res) => {
     Order.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
     Order.aggregate([
       { $match: paidMatch },
-      { $group: { _id: null, total: { $sum: "$total" }, avg: { $avg: "$total" } } },
+      {
+        $group: {
+          _id: null,
+          total: { $sum: "$total" },
+          avg: { $avg: "$total" },
+        },
+      },
     ]),
   ]);
 

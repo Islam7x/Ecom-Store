@@ -105,7 +105,9 @@ const CategoryProducts = ({ category, title, layout = "sections" }) => {
       {sections.map((items, index) => (
         <div key={index} className="mb-8">
           <h3 className="mb-4 text-sm font-semibold text-[#1b1b21]">
-            {title ? `${title} — Featured ${index + 1}` : `Featured ${index + 1}`}
+            {title
+              ? `${title} — Featured ${index + 1}`
+              : `Featured ${index + 1}`}
           </h3>
           <HorizontalScroller
             ariaLabel={`${category} products section ${index + 1}`}

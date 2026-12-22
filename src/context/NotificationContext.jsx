@@ -1,10 +1,17 @@
-import { createContext, useState, useCallback, useRef } from "react";
+import { createContext, useState, useCallback, useRef, useEffect } from "react";
 
 export const NotificationContext = createContext();
 
 export const NotificationProvider = ({ children }) => {
   const [notifications, setNotifications] = useState([]);
   const timersRef = useRef({});
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      Object.values(timers).forEach((timer) => clearTimeout(timer));
+    };
+  }, []);
 
   const removeNotification = useCallback((id) => {
     // Clear the timer for this notification

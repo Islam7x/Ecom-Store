@@ -1,13 +1,18 @@
+import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import {
   Headphones,
   Heart,
   HelpCircle,
+  KeyRound,
   Package,
+  Settings,
   ShoppingCart,
   Truck,
 } from "lucide-react";
-import { clearUser, getCurrentUser } from "../lib/user";
+import { API } from "../lib/api";
+import { useNotification } from "../hooks/useNotification";
+import { clearUser, getCurrentUser, setCurrentUser } from "../lib/user";
 
 const accountCards = [
   {
@@ -50,7 +55,12 @@ const accountCards = [
 
 const Account = () => {
   const navigate = useNavigate();
+  const notify = useNotification();
   const user = getCurrentUser();
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [savingPassword, setSavingPassword] = useState(false);
 
   if (!user) {
     return <Navigate to="/login" state={{ from: "/account" }} replace />;
@@ -60,6 +70,43 @@ const Account = () => {
     await clearUser();
     navigate("/");
   };
+
+  const handlePasswordChange = async (event) => {
+    event.preventDefault();
+    if (newPassword !== confirmPassword) {
+      notify.warning("New passwords do not match.");
+      return;
+    }
+    setSavingPassword(true);
+    try {
+      const { data } = await API.put("/auth/password", {
+        currentPassword,
+        newPassword,
+      });
+      const { message: _message, ...updatedUser } = data || {};
+      if (updatedUser?._id) setCurrentUser(updatedUser);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      notify.success("Password updated successfully.");
+    } catch (error) {
+      notify.error(error.message || "Could not update password");
+    } finally {
+      setSavingPassword(false);
+    }
+  };
+
+  const cards = user.isAdmin
+    ? [
+        ...accountCards,
+        {
+          title: "Admin Panel",
+          description: "Manage products, orders, customers and settings",
+          icon: <Settings className="h-7 w-7" strokeWidth={2.2} />,
+          to: "/admin",
+        },
+      ]
+    : accountCards;
 
   return (
     <main className="bg-white py-10 sm:py-12">
@@ -83,7 +130,7 @@ const Account = () => {
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {accountCards.map(({ title, description, icon, to }) => (
+          {cards.map(({ title, description, icon, to }) => (
             <Link
               key={title}
               to={to}
@@ -103,6 +150,60 @@ const Account = () => {
             </Link>
           ))}
         </div>
+
+        <section className="mt-12 max-w-xl rounded-2xl border border-[#e5e1e9] bg-[#fcfaff] p-6">
+          <div className="mb-5 flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e2dfff] text-[#1a146b]">
+              <KeyRound className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="text-lg font-bold text-[#111827]">
+                Change password
+              </h2>
+              <p className="text-sm text-[#474651]">
+                Use at least 8 characters with a letter and a number.
+              </p>
+            </div>
+          </div>
+          <form onSubmit={handlePasswordChange} className="space-y-4">
+            <input
+              type="password"
+              required
+              autoComplete="current-password"
+              placeholder="Current password"
+              value={currentPassword}
+              onChange={(event) => setCurrentPassword(event.target.value)}
+              className="w-full rounded-xl border border-[#e5e1e9] bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#1a146b]"
+            />
+            <input
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              placeholder="New password"
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+              className="w-full rounded-xl border border-[#e5e1e9] bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#1a146b]"
+            />
+            <input
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              placeholder="Confirm new password"
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+              className="w-full rounded-xl border border-[#e5e1e9] bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#1a146b]"
+            />
+            <button
+              type="submit"
+              disabled={savingPassword}
+              className="rounded-xl bg-[#1a146b] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#312e81] disabled:opacity-60"
+            >
+              {savingPassword ? "Updating..." : "Update password"}
+            </button>
+          </form>
+        </section>
       </section>
     </main>
   );

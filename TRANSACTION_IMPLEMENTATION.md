@@ -139,12 +139,14 @@ await withTransaction(async (session) => {
 
 | Operation                       | Reason                                                             |
 | ------------------------------- | ------------------------------------------------------------------ |
-| `handleCheckoutCompleted`       | Only updates **single Order document** (atomic at document level)  |
 | `register`/`login`              | Only updates **single User document**                              |
 | `googleAuth`                    | All fields updated in **one User document** during single `save()` |
 | `createAddress`                 | Creates **single Address document**                                |
 | `updateAddress`                 | Updates **single Address document**                                |
 | `getProducts`, `getProductById` | Read-only operations (no consistency risk)                         |
+
+Note: `handleCheckoutCompleted` also uses a transaction in addition to order
+status update so coupon redemption counters stay consistent.
 
 ---
 
@@ -156,16 +158,17 @@ await withTransaction(async (session) => {
 
 - `withTransaction(operation)` - Single operation wrapper
 - `withTransactionMultiple(operations)` - Multiple operations
+- `withSession(session, extra)` - Adds `session` only when one is active
 - Automatic session management (start, commit, abort, end)
-- Clean error handling and rollback
+- Safe fallback to sequential execution on standalone MongoDB
 
 **Usage:**
 
 ```javascript
 const result = await withTransaction(async (session) => {
-  // Your operations with { session } option
-  await Model.updateOne({...}, {...}, { session });
-  await Model.create([...], { session });
+  // Your operations with withSession(session, options)
+  await Model.updateOne({...}, {...}, withSession(session));
+  await Model.create([...], withSession(session));
   return result;
 });
 // Transaction automatically committed if no errors
@@ -189,9 +192,9 @@ const result = await withTransaction(async (session) => {
 
 ## Performance Considerations
 
-- **Minimal Impact:** Transactions only on critical operations (3 endpoints)
+- **Minimal Impact:** Transactions only on critical multi-document operations
 - **Session Overhead:** Negligible for fast operations (<100ms typically)
-- **Replica Set Required:** MongoDB transactions require a replica set (production standard)
+- **Replica Set Recommended:** MongoDB transactions require a replica set; standalone deployments fall back to sequential execution with a warning
 - **Scalability:** Sessions are connection-scoped, no global locks
 
 ---
@@ -211,5 +214,5 @@ const result = await withTransaction(async (session) => {
 ✅ No database schema changes required  
 ✅ No migration scripts needed  
 ✅ Backward compatible  
-⚠️ Requires MongoDB 4.0+ (transactions support)  
-⚠️ Production setup requires replica set (even single-node replica set works)
+✅ Works on standalone MongoDB via sequential fallback (with a warning)  
+⚠️ A replica set (single-node is enough) is recommended for atomic guarantees

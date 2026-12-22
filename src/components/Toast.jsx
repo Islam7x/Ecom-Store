@@ -53,7 +53,7 @@ const Toast = () => {
               flex items-start gap-3 rounded-lg border p-4
               ${style.bg} ${style.border}
               shadow-lg backdrop-blur-sm
-              pointer-events-auto animate-slideInRight
+              pointer-events-auto animate-slide-in-right
             `}
             role="alert"
             aria-live="polite"

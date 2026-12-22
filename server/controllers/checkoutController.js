@@ -6,9 +6,12 @@ const Coupon = require("../models/Coupon");
 const { statusEvent } = require("../lib/orderLifecycle");
 const { withTransaction, withSession } = require("../lib/transactionHelper");
 const { priceCheckout } = require("../lib/checkoutPricing");
+const { handleCheckoutCompleted } = require("./webhookController");
+const { invalidateCache } = require("../middleware/cache");
 const logger = require("../lib/logger");
 
 const CHECKOUT_KEY_PATTERN = /^[A-Za-z0-9._-]{16,128}$/;
+const STRIPE_SESSION_ID_PATTERN = /^cs_[A-Za-z0-9_]{10,200}$/;
 
 const getReservationWindowMs = () => {
   const minutes = Number(process.env.CHECKOUT_RESERVATION_MINUTES ?? 30);
@@ -74,10 +77,7 @@ const reserveCouponRedemption = async (coupon, subtotal, now, session) => {
       $expr: {
         $and: [
           {
-            $lte: [
-              { $ifNull: ["$minSubtotal", 0] },
-              subtotal,
-            ],
+            $lte: [{ $ifNull: ["$minSubtotal", 0] }, subtotal],
           },
           {
             $or: [
@@ -167,7 +167,9 @@ exports.createCheckoutSession = async (req, res) => {
     total,
   } = priced;
 
-  const reservationExpiresAt = new Date(now.getTime() + getReservationWindowMs());
+  const reservationExpiresAt = new Date(
+    now.getTime() + getReservationWindowMs(),
+  );
   const clientUrl = (process.env.CLIENT_URL || "http://localhost:5173").replace(
     /\/$/,
     "",
@@ -333,6 +335,9 @@ exports.createCheckoutSession = async (req, res) => {
     throw error;
   }
 
+  // Stock was reserved inside the transaction; drop stale storefront caches.
+  await invalidateCache("products:*");
+
   logger.info("Checkout session created", {
     orderId: orderId.toString(),
     userId: req.user._id.toString(),
@@ -344,5 +349,53 @@ exports.createCheckoutSession = async (req, res) => {
     url: stripeSession.url,
     orderId: orderId.toString(),
     totals: toQuote(priced),
+  });
+};
+
+exports.getCheckoutSessionStatus = async (req, res) => {
+  const { sessionId } = req.params;
+  if (!STRIPE_SESSION_ID_PATTERN.test(sessionId)) {
+    return res.status(400).json({ message: "Invalid checkout session id" });
+  }
+
+  const order = await Order.findOne({
+    stripeSessionId: sessionId,
+    user: req.user._id,
+  })
+    .select("_id status total")
+    .lean();
+
+  if (!order) {
+    return res.status(404).json({ message: "Checkout session not found" });
+  }
+
+  if (
+    order.status === "pending" &&
+    typeof stripe.checkout.sessions.retrieve === "function"
+  ) {
+    // Reconcile with Stripe in case the webhook has not arrived yet.
+    try {
+      const session = await stripe.checkout.sessions.retrieve(sessionId);
+      if (
+        session &&
+        (session.payment_status === "paid" ||
+          session.payment_status === "no_payment_required")
+      ) {
+        await handleCheckoutCompleted(session);
+      }
+    } catch (error) {
+      logger.warn("Could not verify Stripe session status", {
+        sessionId,
+        error: error.message,
+      });
+    }
+  }
+
+  const fresh = await Order.findById(order._id).select("status total").lean();
+  res.json({
+    orderId: fresh._id,
+    status: fresh.status,
+    paid: ["paid", "shipped", "delivered"].includes(fresh.status),
+    total: fresh.total,
   });
 };

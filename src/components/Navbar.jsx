@@ -51,7 +51,9 @@ const Navbar = () => {
   const submitSearch = (event) => {
     event.preventDefault();
     const query = searchQuery.trim();
-    navigate(query ? `/products?search=${encodeURIComponent(query)}` : "/products");
+    navigate(
+      query ? `/products?search=${encodeURIComponent(query)}` : "/products",
+    );
     setMobileSearchOpen(false);
   };
 

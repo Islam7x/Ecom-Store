@@ -46,7 +46,6 @@ const slides = [
 ];
 
 const Carousel = () => {
-
   const [currentSlide, setCurrentSlide] = useState(0);
 
   useEffect(() => {

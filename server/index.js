@@ -1,19 +1,26 @@
 const path = require("path");
-require("dotenv").config({ path: path.resolve(__dirname, ".env") });
+require("dotenv").config({
+  path: path.resolve(__dirname, ".env"),
+  quiet: true,
+});
+
+// ── Sentry MUST be initialized before other imports ────────
+const {
+  initSentry,
+  setupSentryErrorHandler,
+  flush: sentryFlush,
+} = require("./config/sentry");
 
 const express = require("express");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
 const helmet = require("helmet");
-const rateLimit = require("express-rate-limit");
+const { rateLimit } = require("express-rate-limit");
 const morgan = require("morgan");
-
-// ── Sentry MUST be initialized first ────────
-const { initSentry, flush: sentrylush } = require("./config/sentry");
 
 const connectDB = require("./config/db");
 const errorHandler = require("./middleware/errorHandler");
-const { isRedisConnected } = require("./middleware/cache");
+const { isRedisConnected, closeRedis } = require("./middleware/cache");
 const { startBackgroundJobs, stopBackgroundJobs } = require("./lib/jobs");
 const { metricsEndpoint } = require("./middleware/validationLogger");
 const { protect } = require("./middleware/auth");
@@ -43,11 +50,17 @@ const adminUserRoutes = require("./routes/admin/users");
 const cartRoutes = require("./routes/cart");
 const couponRoutes = require("./routes/coupons");
 const adminCouponRoutes = require("./routes/admin/coupons");
+const adminSettingsRoutes = require("./routes/admin/settings");
 
 // ── Validate required env vars ───────────────
 const required = ["JWT_SECRET", "STRIPE_SECRET_KEY"];
 if (process.env.NODE_ENV === "production") {
-  required.push("MONGO_URI", "STRIPE_WEBHOOK_SECRET", "CORS_ORIGIN", "CLIENT_URL");
+  required.push(
+    "MONGO_URI",
+    "STRIPE_WEBHOOK_SECRET",
+    "CORS_ORIGIN",
+    "CLIENT_URL",
+  );
 }
 for (const key of required) {
   if (!process.env[key]) {
@@ -62,7 +75,7 @@ if (process.env.NODE_ENV === "production") {
   app.set("trust proxy", 1);
 }
 
-initSentry(app);
+initSentry();
 
 const allowedOrigins = getAllowedOrigins();
 logger.info("CORS allowlist loaded", { origins: allowedOrigins });
@@ -150,38 +163,63 @@ app.use("/api/admin/orders", adminOrderRoutes);
 app.use("/api/admin/dashboard", adminDashboardRoutes);
 app.use("/api/admin/users", adminUserRoutes);
 app.use("/api/admin/coupons", adminCouponRoutes);
+app.use("/api/admin/settings", adminSettingsRoutes);
 
 // ── Global error handler (must be last) ──────
 app.use((_req, res) => {
   res.status(404).json({ message: "Route not found" });
 });
+setupSentryErrorHandler(app);
 app.use(errorHandler);
 
 // ── Start server ─────────────────────────────
 const PORT = process.env.PORT || 5000;
+let httpServer = null;
 
 if (process.env.NODE_ENV !== "test") {
-  connectDB().then(() => {
-    startBackgroundJobs();
+  connectDB()
+    .then(() => {
+      startBackgroundJobs();
 
-    app.listen(PORT, () => {
-      logger.info("API listening", {
-        port: PORT,
-        env: process.env.NODE_ENV || "development",
-        redis: isRedisConnected(),
+      httpServer = app.listen(PORT, () => {
+        logger.info("API listening", {
+          port: PORT,
+          env: process.env.NODE_ENV || "development",
+          redis: isRedisConnected(),
+        });
       });
+    })
+    .catch((error) => {
+      logger.error("Failed to start server", { error: error.message });
+      process.exit(1);
     });
-  });
 }
 
 // ── Graceful shutdown ────────────────────────
+let shuttingDown = false;
 const shutdown = async (signal) => {
+  if (shuttingDown) return;
+  shuttingDown = true;
   console.log(`\n${signal} received — shutting down gracefully…`);
 
   stopBackgroundJobs();
 
+  const closeHttp = new Promise((resolve) => {
+    if (!httpServer) return resolve();
+    httpServer.close(() => resolve());
+    // Don't hang forever on keep-alive connections.
+    const timer = setTimeout(resolve, 5000);
+    timer.unref?.();
+  });
+
+  await Promise.allSettled([
+    closeHttp,
+    connectDB.disconnectDB().catch(() => {}),
+    closeRedis().catch(() => {}),
+  ]);
+
   // Flush Sentry events
-  await sentrylush(2000).catch(() => {});
+  await sentryFlush(2000).catch(() => {});
 
   process.exit(0);
 };

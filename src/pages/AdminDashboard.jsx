@@ -11,33 +11,55 @@ import AdminLayout from "../components/admin/AdminLayout";
 import StatCard from "../components/admin/StatCard";
 import AdminTable from "../components/admin/AdminTable";
 import { API } from "../lib/api";
+import { useNotification } from "../hooks/useNotification";
+import { formatMoney } from "../lib/format";
 
 export default function AdminDashboard() {
+  const { error: notifyError } = useNotification();
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
-
-  const fetchDashboardStats = async () => {
-    try {
-      setLoading(true);
-      const response = await API.get("/admin/dashboard/stats");
-      setStats(response.data);
-    } catch (error) {
-      console.error("Failed to fetch dashboard stats:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [error, setError] = useState(null);
 
   useEffect(() => {
-    const timeoutId = setTimeout(fetchDashboardStats, 0);
-    return () => clearTimeout(timeoutId);
-  }, []);
+    let cancelled = false;
+    const fetchDashboardStats = async () => {
+      try {
+        setLoading(true);
+        const response = await API.get("/admin/dashboard/stats");
+        if (!cancelled) {
+          setStats(response.data);
+          setError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.message || "Failed to load dashboard stats");
+          notifyError(err.message || "Failed to load dashboard stats");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    fetchDashboardStats();
+    return () => {
+      cancelled = true;
+    };
+  }, [notifyError]);
 
-  if (loading || !stats) {
+  if (loading || (!stats && !error)) {
     return (
       <AdminLayout>
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="text-slate-500">Loading dashboard...</div>
+        </div>
+      </AdminLayout>
+    );
+  }
+
+  if (error || !stats) {
+    return (
+      <AdminLayout>
+        <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center text-red-700">
+          {error || "Dashboard data is unavailable."}
         </div>
       </AdminLayout>
     );
@@ -65,7 +87,7 @@ export default function AdminDashboard() {
         <StatCard
           icon={TrendingUp}
           label="Total Revenue"
-          value={`$${stats.overview.totalRevenue.toFixed(2)}`}
+          value={formatMoney(stats.overview.totalRevenue)}
           bg="bg-green-50"
           icon-color="text-green-600"
         />
@@ -108,7 +130,7 @@ export default function AdminDashboard() {
             <div>
               <p className="text-slate-600 text-sm">Revenue Today</p>
               <p className="text-2xl font-bold text-green-600">
-                ${stats.today.revenue.toFixed(2)}
+                {formatMoney(stats.today.revenue)}
               </p>
             </div>
           </div>
@@ -128,7 +150,7 @@ export default function AdminDashboard() {
             <div>
               <p className="text-slate-600 text-sm">Total Revenue</p>
               <p className="text-2xl font-bold text-green-600">
-                ${stats.last30Days.revenue.toFixed(2)}
+                {formatMoney(stats.last30Days.revenue)}
               </p>
             </div>
           </div>
@@ -186,7 +208,7 @@ export default function AdminDashboard() {
           columns={[
             { key: "orderNumber", label: "Order #" },
             { key: "customer", label: "Customer" },
-            { key: "total", label: "Total", render: (v) => `$${v.toFixed(2)}` },
+            { key: "total", label: "Total", render: (v) => formatMoney(v) },
             {
               key: "status",
               label: "Status",
