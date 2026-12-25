@@ -5,12 +5,13 @@ import { MemoryRouter } from "react-router-dom";
 import ForgotPassword from "./ForgotPassword";
 import { NotificationProvider } from "../context/NotificationContext";
 import Toast from "../components/Toast";
-import { API } from "../lib/api";
 
-vi.mock("../lib/api", () => ({
-  API: {
-    post: vi.fn(),
-  },
+const { supabaseAuth } = vi.hoisted(() => ({
+  supabaseAuth: { resetPasswordForEmail: vi.fn() },
+}));
+
+vi.mock("../lib/supabase", () => ({
+  getSupabaseClient: () => ({ auth: supabaseAuth }),
 }));
 
 const renderPage = () =>
@@ -26,16 +27,11 @@ const renderPage = () =>
 describe("ForgotPassword", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    supabaseAuth.resetPasswordForEmail.mockResolvedValue({ error: null });
   });
 
   it("submits the email and shows the confirmation state", async () => {
     const user = userEvent.setup();
-    API.post.mockResolvedValue({
-      data: {
-        message: "If that email is registered, a reset link has been sent.",
-      },
-    });
-
     renderPage();
 
     await user.type(
@@ -44,9 +40,10 @@ describe("ForgotPassword", () => {
     );
     await user.click(screen.getByRole("button", { name: "Send reset link" }));
 
-    expect(API.post).toHaveBeenCalledWith("/auth/forgot-password", {
-      email: "customer@example.com",
-    });
+    expect(supabaseAuth.resetPasswordForEmail).toHaveBeenCalledWith(
+      "customer@example.com",
+      { redirectTo: `${window.location.origin}/reset-password` },
+    );
     expect(await screen.findByRole("status")).toHaveTextContent(
       "If that email is registered",
     );
@@ -59,7 +56,9 @@ describe("ForgotPassword", () => {
 
   it("shows API errors as notifications", async () => {
     const user = userEvent.setup();
-    API.post.mockRejectedValue(new Error("Too many requests"));
+    supabaseAuth.resetPasswordForEmail.mockResolvedValue({
+      error: new Error("Too many requests"),
+    });
 
     renderPage();
 

@@ -25,9 +25,8 @@ When a request fails validation, the system logs:
 **Example Log Output:**
 
 ```
-[VALIDATION_ERROR] {"timestamp":"2026-06-12T10:30:45.123Z","method":"POST","url":"/api/auth/register","ip":"192.168.1.1","userAgent":"Mozilla/5.0...","userId":"anonymous","source":"body","errorCount":2}
-  [1] email: "email" must be a valid email
-  [2] password: "password" must be at least 8 characters
+[VALIDATION_ERROR] {"timestamp":"2026-06-12T10:30:45.123Z","method":"POST","url":"/api/auth/session","ip":"192.168.1.1","userAgent":"Mozilla/5.0...","userId":"anonymous","source":"body","errorCount":1}
+  [1] accessToken: "accessToken" length must be at least 20 characters long
 ```
 
 ### Suspicious Input Detection
@@ -202,41 +201,41 @@ Create alerts for:
 
 ## Examples
 
-### Example 1: Registration Validation
+### Example 1: Supabase Session Validation
 
 ```bash
-# Valid request
-curl -X POST http://localhost:5000/api/auth/register \
+# Session exchange requires a Supabase access token; never send passwords to the API.
+curl -X POST http://localhost:5000/api/auth/session \
   -H "Content-Type: application/json" \
-  -d '{"email":"user@example.com","password":"securePass123","name":"John"}'
+  -d '{"accessToken":"replace-with-a-Supabase-access-token"}'
 
 # Log output:
-# [VALIDATION_SUCCESS] 2026-06-12T10:45:00.123Z POST /api/auth/register from 192.168.1.1
+# [VALIDATION_SUCCESS] ... POST /api/auth/session from 192.168.1.1
 ```
 
-### Example 2: Invalid Email
+### Example 2: Invalid Session Token
 
 ```bash
-# Invalid email
-curl -X POST http://localhost:5000/api/auth/register \
+# Invalid token shape
+curl -X POST http://localhost:5000/api/auth/session \
   -H "Content-Type: application/json" \
-  -d '{"email":"invalid-email","password":"securePass123","name":"John"}'
+  -d '{"accessToken":"short"}'
 
 # Log output:
 # [VALIDATION_ERROR] {"timestamp":"2026-06-12T10:45:05.456Z",...,"errorCount":1}
-#   [1] email: "email" must be a valid email
+#   [1] accessToken: "accessToken" length must be at least 20 characters long
 ```
 
 ### Example 3: XSS Attack Attempt
 
 ```bash
-# XSS attempt (names are checked before Joi strips unknown fields)
-curl -X POST http://localhost:5000/api/auth/register \
+# XSS attempt in session token input
+curl -X POST http://localhost:5000/api/auth/session \
   -H "Content-Type: application/json" \
-  -d '{"name":"<script>alert(1)</script>","email":"user@example.com","password":"securePass123"}'
+  -d '{"accessToken":"<script>alert(1)</script>"}'
 
 # Log output:
-# [SUSPICIOUS_INPUT] 2026-06-12T10:45:10.789Z Field: name, Reason: XSS attempt, User: anonymous, IP: 192.168.1.1
+# [SUSPICIOUS_INPUT] ... Field: accessToken, Reason: XSS attempt, User: anonymous, IP: 192.168.1.1
 # Response: 400 {"message":"Invalid input detected"}
 ```
 

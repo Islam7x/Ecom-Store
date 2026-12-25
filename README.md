@@ -12,7 +12,8 @@ A full-stack e-commerce storefront and admin panel for a small online shop. It i
 - Delivery location selection with area-based shipping costs
 - Authoritative checkout quotes, coupon previews, tax and shipping calculation
 - Stripe Checkout redirect and a success page that polls payment status
-- Email/password accounts with secure cookie sessions, Google sign-in, password reset
+- Supabase Auth email/password accounts with email confirmation, Google sign-in, and password recovery
+- Secure HttpOnly application sessions issued only after the backend verifies the Supabase identity
 - Order history, saved addresses (default address handling), and profile management
 - Responsive UI with Tailwind CSS, accessible components, and toast notifications
 
@@ -39,7 +40,7 @@ A full-stack e-commerce storefront and admin panel for a small online shop. It i
 
 ## Tech stack
 
-- **Frontend:** React 19, Vite 8, React Router 7, Tailwind CSS 4, Lucide icons, Leaflet
+- **Frontend:** React 19, Vite 8, React Router 7, Supabase Auth, Tailwind CSS 4, Lucide icons, Leaflet
 - **Backend:** Node.js, Express 5, Mongoose 9, MongoDB, Stripe, Nodemailer, Redis (optional)
 - **Testing and tooling:** Vitest + Testing Library, Jest + Supertest + `mongodb-memory-server`, ESLint 10, Prettier
 
@@ -95,31 +96,38 @@ cp server/.env.example server/.env
 
 Root `.env`:
 
-| Variable                      | Purpose                                           |
-| ----------------------------- | ------------------------------------------------- |
-| `VITE_API_URL`                | Backend URL (defaults to `http://localhost:5000`) |
-| `VITE_GOOGLE_CLIENT_ID`       | Google OAuth client ID                            |
-| `VITE_STRIPE_PUBLISHABLE_KEY` | Stripe publishable key (if used by the client)    |
+| Variable                      | Purpose                                             |
+| ----------------------------- | --------------------------------------------------- |
+| `VITE_API_URL`                | Backend URL (defaults to `http://localhost:5000`)   |
+| `VITE_STRIPE_PUBLISHABLE_KEY` | Stripe publishable key (if used by the client)      |
+| `VITE_SUPABASE_URL`           | Supabase project URL                                |
+| `VITE_SUPABASE_ANON_KEY`      | Supabase public/anon key (never a service-role key) |
 
 Server `server/.env`:
 
-| Variable                                                                       | Required        | Purpose                                                  |
-| ------------------------------------------------------------------------------ | --------------- | -------------------------------------------------------- |
-| `MONGO_URI`                                                                    | Production      | MongoDB connection string                                |
-| `JWT_SECRET`                                                                   | Yes             | Secret for signing access/refresh tokens                 |
-| `STRIPE_SECRET_KEY`                                                            | Yes             | Stripe secret key                                        |
-| `STRIPE_WEBHOOK_SECRET`                                                        | Production      | Stripe webhook signing secret                            |
-| `CLIENT_URL`                                                                   | Production      | Frontend URL used for Stripe redirects                   |
-| `CORS_ORIGIN`                                                                  | Production      | Comma-separated allowed frontend origins                 |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                                     | For Google auth | Google OAuth credentials                                 |
-| `TAX_RATE`                                                                     | No              | Tax rate as a decimal (`0.08` = 8%)                      |
-| `CHECKOUT_RESERVATION_MINUTES`                                                 | No              | Pending order stock reservation window (30–1440 minutes) |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | No              | SMTP for password reset and order emails                 |
-| `REDIS_URL`                                                                    | No              | Enables Redis response caching when set                  |
-| `SENTRY_DSN`, `APP_VERSION`                                                    | No              | Error monitoring and release tracking                    |
-| `PORT`                                                                         | No              | API port (defaults to `5000`)                            |
-| `NODE_ENV`                                                                     | No              | `production` enables production security settings        |
-| `LOG_VALIDATION_SUCCESS`, `LOG_VALIDATION_METRICS`                             | No              | Verbose validation logging flags                         |
+| Variable                                                                       | Required             | Purpose                                                  |
+| ------------------------------------------------------------------------------ | -------------------- | -------------------------------------------------------- |
+| `MONGO_URI`                                                                    | Production           | MongoDB connection string                                |
+| `JWT_SECRET`                                                                   | Yes                  | Secret for signing access/refresh tokens                 |
+| `STRIPE_SECRET_KEY`                                                            | Yes                  | Stripe secret key                                        |
+| `STRIPE_WEBHOOK_SECRET`                                                        | Production           | Stripe webhook signing secret                            |
+| `CLIENT_URL`                                                                   | Production           | Frontend URL used for Stripe redirects                   |
+| `CORS_ORIGIN`                                                                  | Production           | Comma-separated allowed frontend origins                 |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY`                                            | Required to use auth | Supabase Auth project URL and public/anon key            |
+| `TAX_RATE`                                                                     | No                   | Tax rate as a decimal (`0.08` = 8%)                      |
+| `CHECKOUT_RESERVATION_MINUTES`                                                 | No                   | Pending order stock reservation window (30–1440 minutes) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | No                   | SMTP for order emails                                    |
+| `REDIS_URL`                                                                    | No                   | Enables Redis response caching when set                  |
+| `SENTRY_DSN`, `APP_VERSION`                                                    | No                   | Error monitoring and release tracking                    |
+| `PORT`                                                                         | No                   | API port (defaults to `5000`)                            |
+| `NODE_ENV`                                                                     | No                   | `production` enables production security settings        |
+| `LOG_VALIDATION_SUCCESS`, `LOG_VALIDATION_METRICS`                             | No                   | Verbose validation logging flags                         |
+
+### Supabase Auth setup
+
+In the Supabase dashboard, enable email confirmations, require passwords of at least 8 characters, configure a production SMTP provider and email templates, and allow the exact storefront callback URLs (for example `/auth/callback` and `/reset-password`). Configure Google as an Auth provider in Supabase if Google sign-in is enabled. Set the matching `VITE_SUPABASE_*` variables in the frontend build environment and `SUPABASE_URL` / `SUPABASE_ANON_KEY` in the API environment. The API key is the public/anon key; never put a service-role key in the frontend or these variables.
+
+Existing MongoDB users are linked to a Supabase identity only after Supabase confirms that identity's email. Their MongoDB profile, orders, and admin role are retained; they must establish their password through Supabase before using email/password sign-in.
 
 See [server/.env.example](server/.env.example) for the full annotated list.
 
@@ -130,11 +138,10 @@ npm run seed:products
 
 node server/scripts/createAdminUser.js \
   --email admin@example.com \
-  --password StrongPass123 \
   --name "Store Admin"
 ```
 
-To promote an existing user, pass `--promote` (and optionally `--password` to reset it).
+Create and confirm the same email identity in Supabase Auth so it can be linked to this MongoDB admin profile. To promote an existing user, pass `--promote`. For a cautious migration of unused legacy MongoDB password hashes after a database backup, run `node server/scripts/clearLegacyAuthCredentials.js` to preview and add `--apply` only when ready.
 
 ### 4. Run locally
 

@@ -5,19 +5,24 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import ResetPassword from "./ResetPassword";
 import { NotificationProvider } from "../context/NotificationContext";
 import Toast from "../components/Toast";
-import { API } from "../lib/api";
+import { exchangeSupabaseSession } from "../lib/auth";
 
-vi.mock("../lib/api", () => ({
-  API: {
-    post: vi.fn(),
-  },
-  touchAuthEpoch: vi.fn(),
+const { supabaseAuth } = vi.hoisted(() => ({
+  supabaseAuth: { getSession: vi.fn(), updateUser: vi.fn() },
 }));
 
-const renderPage = (initialEntry) =>
+vi.mock("../lib/supabase", () => ({
+  getSupabaseClient: () => ({ auth: supabaseAuth }),
+}));
+
+vi.mock("../lib/auth", () => ({
+  exchangeSupabaseSession: vi.fn(),
+}));
+
+const renderPage = () =>
   render(
     <NotificationProvider>
-      <MemoryRouter initialEntries={[initialEntry]}>
+      <MemoryRouter initialEntries={["/reset-password"]}>
         <Routes>
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/forgot-password" element={<div>Forgot page</div>} />
@@ -32,17 +37,40 @@ describe("ResetPassword", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    supabaseAuth.getSession.mockResolvedValue({
+      data: { session: { access_token: "recovery-token" } },
+      error: null,
+    });
+    supabaseAuth.updateUser.mockResolvedValue({ error: null });
+    exchangeSupabaseSession.mockImplementation(async () => {
+      localStorage.setItem(
+        "userInfo",
+        JSON.stringify({
+          _id: "user-1",
+          email: "customer@example.com",
+        }),
+      );
+      return {
+        _id: "user-1",
+        email: "customer@example.com",
+      };
+    });
   });
 
-  it("shows an invalid link message when the token is missing", () => {
-    renderPage("/reset-password");
-    expect(screen.getByText("Invalid reset link")).toBeInTheDocument();
+  it("shows an invalid link message when Supabase has no recovery session", async () => {
+    supabaseAuth.getSession.mockResolvedValue({
+      data: { session: null },
+      error: null,
+    });
+    renderPage();
+    expect(await screen.findByText("Invalid reset link")).toBeInTheDocument();
   });
 
   it("warns when the passwords do not match", async () => {
     const user = userEvent.setup();
-    renderPage("/reset-password?token=reset-token");
+    renderPage();
 
+    await screen.findByRole("button", { name: "Reset password" });
     await user.type(screen.getByPlaceholderText("New password"), "password1");
     await user.type(
       screen.getByPlaceholderText("Confirm new password"),
@@ -53,21 +81,14 @@ describe("ResetPassword", () => {
     expect(
       await screen.findByText("Passwords do not match."),
     ).toBeInTheDocument();
-    expect(API.post).not.toHaveBeenCalled();
+    expect(supabaseAuth.updateUser).not.toHaveBeenCalled();
   });
 
-  it("resets the password, stores the signed-in user, and navigates home", async () => {
+  it("updates the password through Supabase and rotates app sessions", async () => {
     const user = userEvent.setup();
-    API.post.mockResolvedValue({
-      data: {
-        _id: "user-1",
-        email: "customer@example.com",
-        message: "Password reset successful",
-      },
-    });
+    renderPage();
 
-    renderPage("/reset-password?token=reset-token");
-
+    await screen.findByRole("button", { name: "Reset password" });
     await user.type(screen.getByPlaceholderText("New password"), "password1");
     await user.type(
       screen.getByPlaceholderText("Confirm new password"),
@@ -76,10 +97,13 @@ describe("ResetPassword", () => {
     await user.click(screen.getByRole("button", { name: "Reset password" }));
 
     expect(await screen.findByText("Home page")).toBeInTheDocument();
-    expect(API.post).toHaveBeenCalledWith("/auth/reset-password", {
-      token: "reset-token",
+    expect(supabaseAuth.updateUser).toHaveBeenCalledWith({
       password: "password1",
     });
+    expect(exchangeSupabaseSession).toHaveBeenCalledWith(
+      { access_token: "recovery-token" },
+      { invalidateExistingSessions: true },
+    );
     expect(JSON.parse(localStorage.getItem("userInfo"))).toEqual({
       _id: "user-1",
       email: "customer@example.com",

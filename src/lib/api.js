@@ -32,12 +32,8 @@ export const touchAuthEpoch = () => {
 };
 
 const endpointsWithoutRefreshRetry = new Set([
-  "/api/auth/login",
-  "/api/auth/register",
-  "/api/auth/google",
   "/api/auth/refresh",
-  "/api/auth/forgot-password",
-  "/api/auth/reset-password",
+  "/api/auth/session",
 ]);
 
 const refreshSession = async () => {

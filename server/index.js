@@ -60,6 +60,8 @@ if (process.env.NODE_ENV === "production") {
     "STRIPE_WEBHOOK_SECRET",
     "CORS_ORIGIN",
     "CLIENT_URL",
+    "SUPABASE_URL",
+    "SUPABASE_ANON_KEY",
   );
 }
 for (const key of required) {

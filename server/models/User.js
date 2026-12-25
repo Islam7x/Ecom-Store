@@ -4,6 +4,13 @@ const mongoose = require("mongoose");
 const UserSchema = new mongoose.Schema(
   {
     googleId: { type: String },
+    supabaseUid: { type: String },
+    emailVerifiedAt: { type: Date },
+    authProviders: {
+      type: [String],
+      enum: ["email", "google"],
+      default: [],
+    },
     name: String,
     picture: String,
     email: {
@@ -18,9 +25,6 @@ const UserSchema = new mongoose.Schema(
     password: {
       type: String,
       select: false,
-      required: function () {
-        return !this.googleId;
-      },
     },
     isAdmin: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },
@@ -34,6 +38,7 @@ const UserSchema = new mongoose.Schema(
 // ── Database Indexes for Performance ─────────
 // Note: email index is already created by unique: true constraint
 UserSchema.index({ googleId: 1 });
+UserSchema.index({ supabaseUid: 1 }, { unique: true, sparse: true });
 UserSchema.index({ isAdmin: 1 });
 
 UserSchema.pre("save", async function () {

@@ -12,13 +12,15 @@ import {
   ShoppingCart,
 } from "lucide-react";
 import LocationSelector from "./LocationSelector";
-import { clearUser, restoreSession } from "../lib/user";
+import { clearUser } from "../lib/user";
+import { useAuth } from "../context/AuthContext";
 
 const Navbar = () => {
   const { cartCount } = useCart();
   const { count: wishlistCount } = useWishlist();
   const location = useLocation();
   const navigate = useNavigate();
+  const { user, status } = useAuth();
   const [searchState, setSearchState] = useState(() => ({
     locationSearch: location.search,
     query: new URLSearchParams(location.search).get("search") || "",
@@ -31,29 +33,8 @@ const Navbar = () => {
     setSearchState({ locationSearch: location.search, query });
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
-  const [user, setUser] = useState(() => {
-    const storedUser = localStorage.getItem("userInfo");
-    return storedUser ? JSON.parse(storedUser) : null;
-  });
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const accountMenuRef = useRef(null);
-
-  useEffect(() => {
-    const syncUser = () => {
-      const storedUser = localStorage.getItem("userInfo");
-      setUser(storedUser ? JSON.parse(storedUser) : null);
-    };
-
-    syncUser();
-    restoreSession();
-    window.addEventListener("auth:changed", syncUser);
-    window.addEventListener("storage", syncUser);
-
-    return () => {
-      window.removeEventListener("auth:changed", syncUser);
-      window.removeEventListener("storage", syncUser);
-    };
-  }, []);
 
   useEffect(() => {
     setAccountMenuOpen(false);
@@ -81,7 +62,6 @@ const Navbar = () => {
 
   const handleLogout = async () => {
     await clearUser();
-    setUser(null);
   };
 
   const submitSearch = (event) => {
@@ -162,7 +142,11 @@ const Navbar = () => {
           >
             <Search size={20} />
           </button>
-          {user ? (
+          {status === "checking" ? (
+            <span className="text-sm text-[#777682]" aria-live="polite">
+              Checking account...
+            </span>
+          ) : user ? (
             <div className="relative" ref={accountMenuRef}>
               <button
                 type="button"

@@ -127,14 +127,14 @@ Monitored Services:
 
 🔍 ERROR TRACKING EXAMPLES
 
-Example 1: Invalid Email During Registration
+Example 1: Invalid Supabase Session
 
 Request:
-  POST /api/auth/register
-  { "email": "invalid-email", "password": "SecurePass123" }
+  POST /api/auth/session
+  { "accessToken": "short" }
 
 Console Log:
-  [ERROR] POST /api/auth/register: "email" must be a valid email
+  [VALIDATION_ERROR] POST /api/auth/session: "accessToken" length must be at least 20 characters long
 
 Sentry Event:
   {
@@ -143,7 +143,7 @@ Sentry Event:
     "contexts": {
       "custom": {
         "method": "POST",
-        "url": "/api/auth/register",
+        "url": "/api/auth/session",
         "userId": "anonymous",
         "ip": "192.168.1.1"
       }

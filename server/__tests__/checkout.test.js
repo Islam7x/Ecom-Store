@@ -3,6 +3,10 @@ process.env.JWT_SECRET = "testsecretkey";
 process.env.MONGO_URI = "mongodb://localhost:27017/test";
 process.env.STRIPE_SECRET_KEY = "sk_test_key";
 
+jest.mock("../lib/supabaseAuth", () => ({
+  getSupabaseUser: jest.fn(),
+}));
+
 // Mock stripe module before importing app/index
 jest.mock("stripe", () => {
   return jest.fn().mockImplementation(() => {
@@ -26,9 +30,13 @@ const Product = require("../models/Product");
 const User = require("../models/User");
 const Order = require("../models/Order");
 const Coupon = require("../models/Coupon");
+const { getSupabaseUser } = require("../lib/supabaseAuth");
 
 beforeAll(async () => await db.connect());
-afterEach(async () => await db.clear());
+afterEach(async () => {
+  await db.clear();
+  getSupabaseUser.mockReset();
+});
 afterAll(async () => await db.close());
 
 describe("Checkout Endpoints", () => {
@@ -40,6 +48,9 @@ describe("Checkout Endpoints", () => {
       name: "Customer",
       email: "customer@example.com",
       password: "password123",
+      supabaseUid: "supabase-customer@example.com",
+      emailVerifiedAt: new Date(),
+      authProviders: ["email"],
     });
 
     testProduct = await Product.create({
@@ -48,9 +59,16 @@ describe("Checkout Endpoints", () => {
       stock: 5,
     });
 
+    getSupabaseUser.mockResolvedValueOnce({
+      id: "supabase-customer@example.com",
+      email: "customer@example.com",
+      emailVerifiedAt: new Date(),
+      providers: ["email"],
+      name: "Customer",
+    });
     const loginRes = await request(app)
-      .post("/api/auth/login")
-      .send({ email: "customer@example.com", password: "password123" });
+      .post("/api/auth/session")
+      .send({ accessToken: "test-supabase-access-token" });
     userCookie = loginRes.headers["set-cookie"];
   });
 

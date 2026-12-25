@@ -19,6 +19,7 @@ import Success from "./pages/Success";
 import Login from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
+import AuthCallback from "./pages/AuthCallback";
 import Account from "./pages/Account";
 import Order from "./pages/Order";
 import ProductDetails from "./pages/ProductDetails";
@@ -28,6 +29,7 @@ import Help from "./pages/Help";
 import NotFound from "./pages/NotFound";
 import Forbidden from "./pages/Forbidden";
 import { API } from "./lib/api";
+import { AuthProvider } from "./context/AuthContext";
 
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const AdminProducts = lazy(() => import("./pages/AdminProducts"));
@@ -103,6 +105,7 @@ function AppContent() {
             <Route path="/signup" element={<Login />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/auth/callback" element={<AuthCallback />} />
             <Route path="/account" element={<Account />} />
             <Route path="/" element={<Home />} />
             <Route path="/products" element={<Home />} />
@@ -167,9 +170,11 @@ function AppContent() {
 function App() {
   return (
     <NotificationProvider>
-      <Router>
-        <AppContent />
-      </Router>
+      <AuthProvider>
+        <Router>
+          <AppContent />
+        </Router>
+      </AuthProvider>
     </NotificationProvider>
   );
 }

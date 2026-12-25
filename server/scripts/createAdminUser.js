@@ -3,11 +3,13 @@
  * Create (or promote) an admin user.
  *
  * Usage:
- *   ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD=StrongPass123 \
+ *   ADMIN_EMAIL=admin@example.com \
  *     node server/scripts/createAdminUser.js
  *
  * Or pass flags:
- *   node server/scripts/createAdminUser.js --email admin@example.com --password StrongPass123 --name "Store Admin"
+ *   node server/scripts/createAdminUser.js --email admin@example.com --name "Store Admin"
+ *
+ * Create and confirm the same email identity in Supabase Auth to sign in.
  */
 
 const path = require("path");
@@ -42,12 +44,9 @@ const args = parseArgs(process.argv.slice(2));
 const email = String(args.email || process.env.ADMIN_EMAIL || "")
   .trim()
   .toLowerCase();
-const password = String(args.password || process.env.ADMIN_PASSWORD || "");
 const name = String(args.name || process.env.ADMIN_NAME || "Admin").trim();
 const forcePromote = Boolean(args["promote"] || args.force);
 const MONGO_URI = process.env.MONGO_URI;
-
-const PASSWORD_PATTERN = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
 
 async function createAdminUser() {
   if (!MONGO_URI) {
@@ -56,40 +55,21 @@ async function createAdminUser() {
   if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
     throw new Error("Provide a valid admin email via --email or ADMIN_EMAIL");
   }
-  if (!PASSWORD_PATTERN.test(password)) {
-    throw new Error(
-      "Provide a password (8+ chars, at least one letter and one number) via --password or ADMIN_PASSWORD",
-    );
-  }
-
   await mongoose.connect(MONGO_URI);
 
   try {
-    const existing = await User.findOne({ email }).select(
-      "+password +tokenVersion",
-    );
+    const existing = await User.findOne({ email }).select("+tokenVersion");
     if (existing) {
       if (forcePromote) {
         existing.isAdmin = true;
         existing.isActive = true;
-        const passwordChanged = Boolean(
-          args.password || process.env.ADMIN_PASSWORD,
-        );
-        // Only update the password when one was explicitly supplied.
-        if (passwordChanged) {
-          existing.password = password; // pre-save hook hashes it
-          existing.tokenVersion = (existing.tokenVersion || 0) + 1;
-        }
+        existing.tokenVersion = (existing.tokenVersion || 0) + 1;
         await existing.save();
-        if (passwordChanged) {
-          await AuthSession.deleteMany({ user: existing._id });
-        }
+        await AuthSession.deleteMany({ user: existing._id });
         console.log(`Promoted existing user ${email} to admin.`);
       } else {
         console.log(`A user with email "${email}" already exists.`);
-        console.log(
-          "Re-run with --promote to make them an admin (and optionally reset their password).",
-        );
+        console.log("Re-run with --promote to make them an admin.");
       }
       return;
     }
@@ -97,7 +77,6 @@ async function createAdminUser() {
     const adminUser = await User.create({
       name,
       email,
-      password, // hashed once by the User pre-save hook
       isAdmin: true,
     });
 

@@ -36,12 +36,13 @@ export function setCurrentUser(user) {
 export async function restoreSession() {
   try {
     const { data } = await API.get("/auth/me");
-    if (!data?._id) return getCurrentUser();
+    if (!data?._id) return null;
     const current = getCurrentUser() || {};
     setCurrentUser({ ...current, ...data });
     return getCurrentUser();
-  } catch {
-    return null;
+  } catch (error) {
+    if (error.status === 401) return null;
+    throw error;
   }
 }
 

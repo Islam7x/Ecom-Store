@@ -17,11 +17,8 @@ console.log(`
 The following routes now automatically log validation events:
 
 📍 Authentication Routes (server/routes/auth.js)
-   POST   /api/auth/register       ✓ Logs email, password validation
-   POST   /api/auth/login          ✓ Logs credentials
-   POST   /api/auth/google         ✓ Logs OAuth validation
+   POST   /api/auth/session        ✓ Logs Supabase token validation
    PUT    /api/auth/profile        ✓ Logs profile updates
-   PUT    /api/auth/password       ✓ Logs password change attempts
 
 📍 Product Routes (server/routes/products.js)
    GET    /api/products            ✓ Logs query parameters
@@ -76,20 +73,18 @@ The following routes now automatically log validation events:
 3. Test Validation Logging
    
    Valid Request:
-   $ curl -X POST http://localhost:5000/api/auth/register \\
+   $ curl -X POST http://localhost:5000/api/auth/session \\
      -H "Content-Type: application/json" \\
-     -d '{"name":"John","email":"john@example.com","password":"SecurePass123"}'
+     -d '{"accessToken":"replace-with-a-Supabase-access-token"}'
    
    Invalid Request:
-   $ curl -X POST http://localhost:5000/api/auth/register \\
+   $ curl -X POST http://localhost:5000/api/auth/session \\
      -H "Content-Type: application/json" \\
-     -d '{"name":"J","email":"invalid-email","password":"123"}'
+     -d '{"accessToken":"short"}'
    
    Console Output:
    [VALIDATION_ERROR] {"timestamp":"...","method":"POST",...}
-     [1] name: "name" length must be at least 2 characters long
-     [2] email: "email" must be a valid email
-     [3] password: "password" must be at least 6 characters
+     [1] accessToken: "accessToken" length must be at least 20 characters long
 
 4. View Metrics
    $ curl http://localhost:5000/api/admin/metrics/validation | jq
@@ -143,12 +138,11 @@ grep "email.*must be" server.log
 📝 LOG EXAMPLES
 
 Success (with LOG_VALIDATION_SUCCESS=true):
-[VALIDATION_SUCCESS] 2026-06-12T10:45:00.123Z POST /api/auth/register from 192.168.1.1
+[VALIDATION_SUCCESS] 2026-06-12T10:45:00.123Z POST /api/auth/session from 192.168.1.1
 
 Validation Error:
 [VALIDATION_ERROR] {"timestamp":"2026-06-12T10:45:05.456Z",...}
-  [1] email: "email" must be a valid email
-  [2] password: "password" must be at least 6 characters
+  [1] accessToken: "accessToken" length must be at least 20 characters long
 
 Suspicious Input:
 [SUSPICIOUS_INPUT] 2026-06-12T10:45:10.789Z Field: query, Reason: SQL injection attempt, User: anonymous, IP: 192.168.1.1

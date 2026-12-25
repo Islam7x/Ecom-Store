@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { API } from "../lib/api";
+import { getSupabaseClient } from "../lib/supabase";
 import { useNotification } from "../hooks/useNotification";
 
 const ForgotPassword = () => {
@@ -13,10 +13,13 @@ const ForgotPassword = () => {
     event.preventDefault();
     setSubmitting(true);
     try {
-      const { data } = await API.post("/auth/forgot-password", { email });
+      const { error } = await getSupabaseClient().auth.resetPasswordForEmail(
+        email.trim().toLowerCase(),
+        { redirectTo: `${window.location.origin}/reset-password` },
+      );
+      if (error) throw error;
       setSentMessage(
-        data?.message ||
-          "If that email is registered, a reset link has been sent.",
+        "If that email is registered, password reset instructions will be sent.",
       );
       notify.success("Check your inbox for password reset instructions.");
     } catch (err) {

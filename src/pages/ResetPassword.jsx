@@ -1,18 +1,42 @@
-import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { API } from "../lib/api";
-import { setCurrentUser } from "../lib/user";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { exchangeSupabaseSession } from "../lib/auth";
+import { getSupabaseClient } from "../lib/supabase";
 import { useNotification } from "../hooks/useNotification";
 
 const ResetPassword = () => {
-  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const notify = useNotification();
-  const token = searchParams.get("token") || "";
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [recoveryReady, setRecoveryReady] = useState(false);
+  const [checkingLink, setCheckingLink] = useState(true);
+  const [recoveryError, setRecoveryError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    const checkRecoverySession = async () => {
+      try {
+        const { data, error } = await getSupabaseClient().auth.getSession();
+        if (error) throw error;
+        if (active) setRecoveryReady(Boolean(data.session));
+      } catch (error) {
+        if (active) {
+          setRecoveryReady(false);
+          setRecoveryError(error.message || "Could not check the reset link.");
+        }
+      } finally {
+        if (active) setCheckingLink(false);
+      }
+    };
+
+    checkRecoverySession();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -22,14 +46,22 @@ const ResetPassword = () => {
     }
     setSubmitting(true);
     try {
-      const { data } = await API.post("/auth/reset-password", {
-        token,
-        password,
-      });
-      if (data && typeof data === "object") {
-        const { message: _message, ...user } = data;
-        setCurrentUser(user);
+      const client = getSupabaseClient();
+      const { data: beforeUpdate, error: sessionError } =
+        await client.auth.getSession();
+      if (sessionError) throw sessionError;
+      if (!beforeUpdate.session) {
+        throw new Error("This password reset link is invalid or expired.");
       }
+
+      const { error } = await client.auth.updateUser({ password });
+      if (error) throw error;
+      const { data: afterUpdate, error: updatedSessionError } =
+        await client.auth.getSession();
+      if (updatedSessionError) throw updatedSessionError;
+      await exchangeSupabaseSession(afterUpdate.session, {
+        invalidateExistingSessions: true,
+      });
       notify.success("Password reset successfully. You are now signed in.");
       navigate("/", { replace: true });
     } catch (err) {
@@ -39,7 +71,18 @@ const ResetPassword = () => {
     }
   };
 
-  if (!token) {
+  if (checkingLink) {
+    return (
+      <div
+        className="flex min-h-[70vh] w-full items-center justify-center px-4 py-12 text-[#474651]"
+        role="status"
+      >
+        Checking password reset link...
+      </div>
+    );
+  }
+
+  if (!recoveryReady) {
     return (
       <div className="flex min-h-[70vh] w-full items-center justify-center px-4 py-12">
         <div className="w-full max-w-md rounded-2xl border border-[#e5e1e9] bg-white p-8 text-center shadow-xl">
@@ -47,8 +90,8 @@ const ResetPassword = () => {
             Invalid reset link
           </h2>
           <p className="mb-6 text-sm text-[#777682]">
-            This password reset link is missing its token. Request a new link to
-            continue.
+            {recoveryError ||
+              "This password reset link is invalid or expired. Request a new link to continue."}
           </p>
           <Link
             to="/forgot-password"

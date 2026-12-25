@@ -4,7 +4,10 @@ process.env.MONGO_URI = "mongodb://localhost:27017/test";
 process.env.STRIPE_SECRET_KEY = "sk_test_key";
 process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_secret";
 
-const crypto = require("crypto");
+jest.mock("../lib/supabaseAuth", () => ({
+  getSupabaseUser: jest.fn(),
+}));
+
 const request = require("supertest");
 const app = require("../index");
 const db = require("./setup");
@@ -14,13 +17,27 @@ const Order = require("../models/Order");
 const Coupon = require("../models/Coupon");
 const AuthSession = require("../models/AuthSession");
 const StoreSettings = require("../models/Setting");
+const { getSupabaseUser } = require("../lib/supabaseAuth");
 
 beforeAll(async () => await db.connect());
-afterEach(async () => await db.clear());
+afterEach(async () => {
+  await db.clear();
+  getSupabaseUser.mockReset();
+});
 afterAll(async () => await db.close());
 
-const login = async (email, password = "password123") =>
-  request(app).post("/api/auth/login").send({ email, password });
+const login = async (email) => {
+  getSupabaseUser.mockResolvedValueOnce({
+    id: `supabase-${email}`,
+    email,
+    emailVerifiedAt: new Date(),
+    providers: ["email"],
+    name: "Test User",
+  });
+  return request(app)
+    .post("/api/auth/session")
+    .send({ accessToken: "test-supabase-access-token" });
+};
 
 const authCookies = (res) =>
   res.headers["set-cookie"].map((cookie) => cookie.split(";")[0]);
@@ -30,13 +47,18 @@ const findCookie = (res, name) =>
     .find((cookie) => cookie.startsWith(`${name}=`))
     .split(";")[0];
 
-const createUser = (overrides = {}) =>
-  User.create({
+const createUser = (overrides = {}) => {
+  const email = overrides.email || "test@example.com";
+  return User.create({
     name: "Test User",
-    email: "test@example.com",
+    email,
     password: "password123",
+    supabaseUid: `supabase-${email}`,
+    emailVerifiedAt: new Date(),
+    authProviders: ["email"],
     ...overrides,
   });
+};
 
 describe("Public catalog and checkout helpers", () => {
   test("GET /api/coupons returns only active, in-window coupons", async () => {
@@ -366,8 +388,8 @@ describe("Admin settings and health", () => {
   });
 });
 
-describe("Password changes revoke existing sessions", () => {
-  test("PUT /api/auth/password updates the hash, rotates sessions, and invalidates old tokens", async () => {
+describe("Supabase session exchange revokes existing sessions when requested", () => {
+  test("invalidates old app sessions after a Supabase password change", async () => {
     const user = await createUser({ email: "change@example.com" });
     const firstLogin = await login("change@example.com");
     await login("change@example.com");
@@ -375,16 +397,22 @@ describe("Password changes revoke existing sessions", () => {
     const oldAccess = findCookie(firstLogin, "accessToken");
     expect(await AuthSession.countDocuments({ user: user._id })).toBe(2);
 
+    getSupabaseUser.mockResolvedValueOnce({
+      id: "supabase-change@example.com",
+      email: "change@example.com",
+      emailVerifiedAt: new Date(),
+      providers: ["email"],
+      name: "Test User",
+    });
     const changeRes = await request(app)
-      .put("/api/auth/password")
-      .set("Cookie", authCookies(firstLogin))
+      .post("/api/auth/session")
       .send({
-        currentPassword: "password123",
-        newPassword: "newpassword456",
+        accessToken: "test-supabase-access-token",
+        invalidateExistingSessions: true,
       })
       .expect(200);
 
-    expect(changeRes.body.message).toBe("Password updated successfully");
+    expect(changeRes.body.email).toBe("change@example.com");
     expect(await AuthSession.countDocuments({ user: user._id })).toBe(1);
 
     await request(app)
@@ -396,45 +424,5 @@ describe("Password changes revoke existing sessions", () => {
       .get("/api/auth/me")
       .set("Cookie", findCookie(changeRes, "accessToken"))
       .expect(200);
-    await login("change@example.com", "password123").then((res) =>
-      expect(res.status).toBe(401),
-    );
-    await login("change@example.com", "newpassword456").then((res) =>
-      expect(res.status).toBe(200),
-    );
-  });
-
-  test("POST /api/auth/reset-password revokes sessions and consumes the reset token", async () => {
-    const user = await createUser({ email: "reset@example.com" });
-    const oldLogin = await login("reset@example.com");
-    const oldRefresh = findCookie(oldLogin, "refreshToken");
-
-    const rawToken = "a".repeat(64);
-    const hashed = crypto.createHash("sha256").update(rawToken).digest("hex");
-    await User.findByIdAndUpdate(user._id, {
-      passwordResetToken: hashed,
-      passwordResetExpires: new Date(Date.now() + 60_000),
-    });
-
-    const resetRes = await request(app)
-      .post("/api/auth/reset-password")
-      .send({ token: rawToken, password: "resetpass789" })
-      .expect(200);
-    expect(resetRes.body.message).toBe("Password reset successfully");
-    expect(await AuthSession.countDocuments({ user: user._id })).toBe(1);
-
-    await request(app)
-      .post("/api/auth/refresh")
-      .set("Cookie", oldRefresh)
-      .expect(401);
-    await request(app)
-      .post("/api/auth/reset-password")
-      .send({ token: rawToken, password: "anotherpass123" })
-      .expect(400);
-    await login("reset@example.com", "password123").then((res) =>
-      expect(res.status).toBe(401),
-    );
-    const newLogin = await login("reset@example.com", "resetpass789");
-    expect(newLogin.status).toBe(200);
   });
 });

@@ -23,6 +23,9 @@ const protect = async (req, res, next) => {
   if (user.isActive === false) {
     return res.status(401).json({ message: "Account is disabled" });
   }
+  if (!user.emailVerifiedAt) {
+    return res.status(401).json({ message: "Email verification is required" });
+  }
   if (decoded.tv !== (user.tokenVersion || 0)) {
     return res.status(401).json({ message: "Session is no longer valid" });
   }

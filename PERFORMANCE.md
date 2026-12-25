@@ -84,7 +84,7 @@ images are served from the optimized directory or a CDN.
   `AdminUsers`, `AdminSettings`) so admin code is not included in the initial
   storefront bundle.
 - Manual vendor chunks for React/React DOM/React Router and a separate chunk for
-  `@react-oauth/google`.
+  shared client dependencies.
 - CSS code splitting and a 4 KB asset inline limit.
 - `base: process.env.VITE_CDN_URL || "/"` for optional CDN-hosted assets.
 

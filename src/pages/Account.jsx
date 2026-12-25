@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import {
   Headphones,
@@ -14,14 +14,12 @@ import {
 } from "lucide-react";
 import AddressFormModal from "../components/AddressFormModal";
 import { useDeliveryLocation } from "../context/LocationContext";
+import { useAuth } from "../context/AuthContext";
 import { API } from "../lib/api";
+import { exchangeSupabaseSession } from "../lib/auth";
 import { useNotification } from "../hooks/useNotification";
-import {
-  clearUser,
-  getCurrentUser,
-  restoreSession,
-  setCurrentUser,
-} from "../lib/user";
+import { getSupabaseClient } from "../lib/supabase";
+import { clearUser, setCurrentUser } from "../lib/user";
 
 const accountCards = [
   {
@@ -68,6 +66,7 @@ const fieldClass =
 const Account = () => {
   const navigate = useNavigate();
   const notify = useNotification();
+  const { user, status, error: authError, refreshAuth } = useAuth();
   const {
     addresses,
     selectedAddressId,
@@ -75,11 +74,8 @@ const Account = () => {
     setDefaultAddress,
     selectAddress,
   } = useDeliveryLocation();
-  const [user, setUser] = useState(() => getCurrentUser());
-  const [sessionChecked, setSessionChecked] = useState(
-    () => Boolean(getCurrentUser()),
-  );
-  const [name, setName] = useState(() => getCurrentUser()?.name || "");
+  const [nameOverride, setNameOverride] = useState(null);
+  const name = nameOverride ?? user?.name ?? "";
   const [savingProfile, setSavingProfile] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -87,15 +83,33 @@ const Account = () => {
   const [savingPassword, setSavingPassword] = useState(false);
   const [addressFormOpen, setAddressFormOpen] = useState(false);
 
-  useEffect(() => {
-    const syncUser = () => {
-      const next = getCurrentUser();
-      setUser(next);
-      setName(next?.name || "");
-    };
-    window.addEventListener("auth:changed", syncUser);
-    return () => window.removeEventListener("auth:changed", syncUser);
-  }, []);
+  if (status === "checking") {
+    return (
+      <div
+        className="flex min-h-[50vh] items-center justify-center text-[#474651]"
+        role="status"
+      >
+        Restoring your account...
+      </div>
+    );
+  }
+
+  if (status === "error") {
+    return (
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 text-[#474651]">
+        <p role="alert">
+          {authError?.message || "Could not verify your account session."}
+        </p>
+        <button
+          type="button"
+          onClick={refreshAuth}
+          className="rounded-lg bg-[#1a146b] px-4 py-2 text-sm font-semibold text-white"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
 
   if (!user) {
     return <Navigate to="/login" state={{ from: "/account" }} replace />;
@@ -116,7 +130,8 @@ const Account = () => {
     setSavingProfile(true);
     try {
       const { data } = await API.put("/auth/profile", { name: trimmed });
-      setCurrentUser({ ...getCurrentUser(), ...data });
+      setCurrentUser({ ...user, ...data });
+      setNameOverride(null);
       notify.success("Profile updated.");
     } catch (error) {
       notify.error(error.message || "Could not update profile");
@@ -133,12 +148,28 @@ const Account = () => {
     }
     setSavingPassword(true);
     try {
-      const { data } = await API.put("/auth/password", {
-        currentPassword,
-        newPassword,
+      const client = getSupabaseClient();
+      const { data: signInData, error: signInError } =
+        await client.auth.signInWithPassword({
+          email: user.email,
+          password: currentPassword,
+        });
+      if (signInError) throw signInError;
+      if (!signInData.session) {
+        throw new Error("Could not verify the current password.");
+      }
+
+      const { error: updateError } = await client.auth.updateUser({
+        password: newPassword,
       });
-      const { message: _message, ...updatedUser } = data || {};
-      if (updatedUser?._id) setCurrentUser(updatedUser);
+      if (updateError) throw updateError;
+
+      const { data: updatedSession, error: sessionError } =
+        await client.auth.getSession();
+      if (sessionError) throw sessionError;
+      await exchangeSupabaseSession(updatedSession.session, {
+        invalidateExistingSessions: true,
+      });
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
@@ -208,7 +239,7 @@ const Account = () => {
                   maxLength={50}
                   autoComplete="name"
                   value={name}
-                  onChange={(event) => setName(event.target.value)}
+                  onChange={(event) => setNameOverride(event.target.value)}
                   className={fieldClass}
                 />
               </label>
