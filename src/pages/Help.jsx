@@ -63,7 +63,7 @@ const Help = () => {
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-      <p className="mb-3 text-xs font-bold uppercase tracking-widest text-[#006b5f]">
+      <p className="mb-3 text-xs font-bold uppercase tracking-widest text-[#1a146b]">
         Help Center
       </p>
       <h1 className="brand-heading text-4xl font-bold text-[#1a146b] mb-6">
@@ -80,7 +80,7 @@ const Help = () => {
             key={key}
             to={`/help/${key}`}
             className={
-              key === slug ? "text-[#1a146b]" : "text-[#006b5f] hover:underline"
+              key === slug ? "text-[#1a146b]" : "text-[#312e81] hover:underline"
             }
           >
             {PAGES[key].title}

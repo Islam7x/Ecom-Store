@@ -24,6 +24,12 @@ const alignApiHostWithPage = (baseUrl) => {
 
 const BASE_URL = alignApiHostWithPage(configuredBaseUrl);
 let refreshInFlight = null;
+let authEpoch = 0;
+
+// Bump when the user signs in or out so an older 401 cannot wipe a newer session.
+export const touchAuthEpoch = () => {
+  authEpoch += 1;
+};
 
 const endpointsWithoutRefreshRetry = new Set([
   "/api/auth/login",
@@ -52,6 +58,7 @@ const refreshSession = async () => {
 };
 
 const clearStoredUser = () => {
+  authEpoch += 1;
   try {
     if (localStorage.getItem("userInfo")) {
       localStorage.removeItem("userInfo");
@@ -80,6 +87,7 @@ const request = async (
   endpoint,
   { body, params, headers, skipAuthRefresh = false } = {},
 ) => {
+  const epochAtStart = authEpoch;
   const fullEndpoint = endpoint.startsWith("/api")
     ? endpoint
     : `/api${endpoint}`;
@@ -118,7 +126,7 @@ const request = async (
         skipAuthRefresh: true,
       });
     }
-    clearStoredUser();
+    if (epochAtStart === authEpoch) clearStoredUser();
   }
 
   if (!response.ok) {

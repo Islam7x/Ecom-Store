@@ -73,7 +73,7 @@ const ProductDetails = () => {
       <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-10">
         <button
           onClick={() => navigate(-1)}
-          className="mb-8 flex items-center gap-2 text-[#1a146b] hover:text-[#006b5f] transition"
+          className="mb-8 flex items-center gap-2 text-[#1a146b] hover:text-[#312e81] transition"
         >
           <ChevronLeft size={20} />
           Back
@@ -103,7 +103,7 @@ const ProductDetails = () => {
       <div className="mb-8 flex flex-wrap items-center gap-3 text-sm text-[#777682]">
         <button
           onClick={() => navigate(-1)}
-          className="flex items-center gap-1 font-semibold text-[#1a146b] hover:text-[#006b5f]"
+          className="flex items-center gap-1 font-semibold text-[#1a146b] hover:text-[#312e81]"
         >
           <ChevronLeft size={18} />
           Back
@@ -238,7 +238,7 @@ const ProductDetails = () => {
 
           <div className="space-y-4 border-t border-gray-200 pt-8">
             <div className="flex gap-4">
-              <Truck size={24} className="text-[#006b5f] shrink-0" />
+              <Truck size={24} className="text-[#1a146b] shrink-0" />
               <div>
                 <h4 className="font-semibold text-[#1b1b21]">Free Shipping</h4>
                 <p className="text-sm text-[#474651]">
@@ -247,7 +247,7 @@ const ProductDetails = () => {
               </div>
             </div>
             <div className="flex gap-4">
-              <Shield size={24} className="text-[#006b5f] shrink-0" />
+              <Shield size={24} className="text-[#1a146b] shrink-0" />
               <div>
                 <h4 className="font-semibold text-[#1b1b21]">
                   Secure Checkout
@@ -258,7 +258,7 @@ const ProductDetails = () => {
               </div>
             </div>
             <div className="flex gap-4">
-              <RotateCcw size={24} className="text-[#006b5f] shrink-0" />
+              <RotateCcw size={24} className="text-[#1a146b] shrink-0" />
               <div>
                 <h4 className="font-semibold text-[#1b1b21]">30-Day Returns</h4>
                 <p className="text-sm text-[#474651]">

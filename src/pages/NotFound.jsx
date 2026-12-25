@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 
 const NotFound = () => (
   <main className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-4 py-16 text-center">
-    <p className="mb-3 text-xs font-bold uppercase tracking-widest text-[#006b5f]">
+    <p className="mb-3 text-xs font-bold uppercase tracking-widest text-[#1a146b]">
       404
     </p>
     <h1 className="brand-heading text-4xl font-bold text-[#1a146b] mb-4">

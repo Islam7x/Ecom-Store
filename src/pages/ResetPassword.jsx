@@ -52,7 +52,7 @@ const ResetPassword = () => {
           </p>
           <Link
             to="/forgot-password"
-            className="font-semibold text-[#1a146b] hover:text-[#006b5f]"
+            className="font-semibold text-[#1a146b] hover:text-[#312e81]"
           >
             Request a new reset link
           </Link>
@@ -121,7 +121,7 @@ const ResetPassword = () => {
         <p className="text-center text-sm text-[#777682]">
           <Link
             to="/login"
-            className="font-semibold text-[#1a146b] hover:text-[#006b5f]"
+            className="font-semibold text-[#1a146b] hover:text-[#312e81]"
           >
             Back to sign in
           </Link>

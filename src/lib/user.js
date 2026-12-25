@@ -1,4 +1,4 @@
-import { API } from "./api";
+import { API, touchAuthEpoch } from "./api";
 
 /**
  * Get the current authenticated user from localStorage
@@ -24,6 +24,7 @@ export function isAuthenticated() {
  * Persist user info after a successful auth response
  */
 export function setCurrentUser(user) {
+  touchAuthEpoch();
   localStorage.setItem("userInfo", JSON.stringify(user));
   window.dispatchEvent(new Event("auth:changed"));
 }
@@ -48,6 +49,7 @@ export async function restoreSession() {
  * Clear user data (logout)
  */
 export async function clearUser() {
+  touchAuthEpoch();
   try {
     await API.delete("/auth/refresh");
   } catch {

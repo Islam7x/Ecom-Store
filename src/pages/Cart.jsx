@@ -212,13 +212,13 @@ const Cart = () => {
               shopping and discover amazing products!
             </p>
             <div className="flex flex-col gap-3 mb-8">
-              <div className="flex items-center gap-2 text-[#006b5f] font-semibold">
+              <div className="flex items-center gap-2 text-[#1a146b] font-semibold">
                 <span>✨ Free Shipping on Orders Over $50</span>
               </div>
-              <div className="flex items-center gap-2 text-[#006b5f] font-semibold">
+              <div className="flex items-center gap-2 text-[#1a146b] font-semibold">
                 <span>🎁 Premium Quality Products</span>
               </div>
-              <div className="flex items-center gap-2 text-[#006b5f] font-semibold">
+              <div className="flex items-center gap-2 text-[#1a146b] font-semibold">
                 <span>⚡ Fast Delivery</span>
               </div>
             </div>
@@ -273,7 +273,7 @@ const Cart = () => {
                 {/* Cart Main Container */}
                 <path
                   d="M 65 120 L 70 240 Q 70 250 80 250 L 220 250 Q 230 250 230 240 L 235 120"
-                  fill="#006b5f"
+                  fill="#1a146b"
                   stroke="#1a146b"
                   strokeWidth="3"
                   opacity="0.8"
@@ -399,15 +399,15 @@ const Cart = () => {
 
                 {/* Sparkles around cart */}
                 <circle cx="40" cy="100" r="4" fill="#1a146b" />
-                <circle cx="260" cy="110" r="4" fill="#006b5f" />
+                <circle cx="260" cy="110" r="4" fill="#1a146b" />
                 <circle cx="35" cy="180" r="3" fill="#1a146b" opacity="0.6" />
-                <circle cx="265" cy="190" r="3" fill="#006b5f" opacity="0.6" />
+                <circle cx="265" cy="190" r="3" fill="#1a146b" opacity="0.6" />
                 <circle cx="50" cy="240" r="2.5" fill="#1a146b" opacity="0.4" />
                 <circle
                   cx="250"
                   cy="230"
                   r="2.5"
-                  fill="#006b5f"
+                  fill="#1a146b"
                   opacity="0.4"
                 />
 
@@ -436,7 +436,7 @@ const Cart = () => {
                     y1="160"
                     x2="280"
                     y2="160"
-                    stroke="#006b5f"
+                    stroke="#1a146b"
                     strokeWidth="2"
                   />
                   <line
@@ -444,7 +444,7 @@ const Cart = () => {
                     y1="155"
                     x2="275"
                     y2="165"
-                    stroke="#006b5f"
+                    stroke="#1a146b"
                     strokeWidth="2"
                   />
                 </g>
@@ -553,7 +553,7 @@ const Cart = () => {
                         +
                       </button>
                     </div>
-                    <span className="brand-heading text-2xl font-semibold text-[#006b5f]">
+                    <span className="brand-heading text-2xl font-semibold text-[#1a146b]">
                       {formatMoney(Number(item.price) * item.quantity)}
                     </span>
                   </div>
@@ -564,7 +564,7 @@ const Cart = () => {
 
           <Link
             to="/"
-            className="inline-flex font-semibold text-[#006b5f] transition hover:-translate-x-1"
+            className="inline-flex font-semibold text-[#1a146b] transition hover:-translate-x-1"
           >
             Back to shopping
           </Link>
@@ -596,8 +596,8 @@ const Cart = () => {
                 Promo code
               </label>
               {appliedCouponCode ? (
-                <div className="flex items-center justify-between gap-3 rounded-lg border border-[#006b5f]/30 bg-[#006b5f]/5 px-3 py-2.5">
-                  <span className="text-sm font-bold text-[#006b5f]">
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-[#1a146b]/30 bg-[#1a146b]/5 px-3 py-2.5">
+                  <span className="text-sm font-bold text-[#1a146b]">
                     {appliedCouponCode} applied
                   </span>
                   <button
@@ -657,7 +657,7 @@ const Cart = () => {
                 <span>{formatMoney(summary.subtotal)}</span>
               </div>
               {summary.discount > 0 && (
-                <div className="flex justify-between font-semibold text-[#006b5f]">
+                <div className="flex justify-between font-semibold text-[#1a146b]">
                   <span>
                     Discount
                     {quote?.couponCode || appliedCouponCode
@@ -678,7 +678,7 @@ const Cart = () => {
               </div>
               {shippingCost > 0 &&
                 summary.subtotal < location.freeShippingMin && (
-                  <p className="text-sm text-[#006b5f]">
+                  <p className="text-sm text-[#1a146b]">
                     Add{" "}
                     {formatMoney(location.freeShippingMin - summary.subtotal)}{" "}
                     more for free shipping to {location.name}.

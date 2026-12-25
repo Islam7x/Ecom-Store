@@ -22,7 +22,7 @@ const CategoryProducts = ({ category, title, layout = "sections" }) => {
         const { data } = await API.get("/products", {
           params: {
             category,
-            limit: layout === "grid" ? 24 : 16,
+            limit: layout === "grid" ? 24 : 32,
             page: 1,
           },
         });

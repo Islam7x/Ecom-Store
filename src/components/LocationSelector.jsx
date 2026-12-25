@@ -24,11 +24,11 @@ const LocationSelector = ({ variant = "compact" }) => {
       >
         {geoDetecting ? (
           <Loader2
-            className={`shrink-0 animate-spin text-[#006b5f] ${isCompact ? "h-4 w-4" : "h-5 w-5"}`}
+            className={`shrink-0 animate-spin text-[#1a146b] ${isCompact ? "h-4 w-4" : "h-5 w-5"}`}
           />
         ) : (
           <MapPin
-            className={`shrink-0 text-[#006b5f] ${isCompact ? "h-4 w-4" : "h-5 w-5"}`}
+            className={`shrink-0 text-[#1a146b] ${isCompact ? "h-4 w-4" : "h-5 w-5"}`}
           />
         )}
         <div className={`min-w-0 ${isCompact ? "hidden sm:block" : "flex-1"}`}>

@@ -106,7 +106,7 @@ const Home = () => {
               </p>
             </div>
             <a
-              className="text-sm font-semibold text-[#006b5f] hover:underline"
+              className="text-sm font-semibold text-[#1a146b] hover:underline"
               href="#products"
             >
               See all products
@@ -133,7 +133,7 @@ const Home = () => {
                   <p className="mt-1 max-w-xs text-xs text-white/90 sm:text-sm">
                     {collection.copy}
                   </p>
-                  <span className="mt-3 inline-flex rounded-full bg-[#006b5f] px-3.5 py-1.5 text-xs font-bold">
+                  <span className="mt-3 inline-flex rounded-full bg-[#1a146b] px-3.5 py-1.5 text-xs font-bold">
                     Shop now
                   </span>
                 </div>
@@ -149,7 +149,7 @@ const Home = () => {
         <div className="w-full px-2 sm:px-3 lg:px-4">
           <div className="mb-10 flex flex-col justify-between gap-5 md:flex-row md:items-end">
             <div>
-              <span className="mb-2 block text-xs font-bold uppercase tracking-widest text-[#006b5f]">
+              <span className="mb-2 block text-xs font-bold uppercase tracking-widest text-[#1a146b]">
                 {searchQuery ? "Search results" : "Catalog"}
               </span>
               <h2 className="brand-heading text-4xl font-bold text-[#1a146b]">

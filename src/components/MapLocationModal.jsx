@@ -299,7 +299,7 @@ const MapLocationModal = ({ isOpen, onClose, onConfirm }) => {
                 type="button"
                 disabled={geoDetecting}
                 onClick={handleUseCurrentLocation}
-                className="w-full flex items-center justify-center gap-2 py-2 md:py-3 px-4 rounded-lg bg-[#006b5f] text-white font-semibold text-sm md:text-base hover:bg-[#005a52] transition disabled:opacity-70 disabled:cursor-wait"
+                className="w-full flex items-center justify-center gap-2 py-2 md:py-3 px-4 rounded-lg bg-[#1a146b] text-white font-semibold text-sm md:text-base hover:bg-[#312e81] transition disabled:opacity-70 disabled:cursor-wait"
               >
                 {geoDetecting ? (
                   <>
@@ -403,7 +403,7 @@ const MapLocationModal = ({ isOpen, onClose, onConfirm }) => {
                             <p className="text-xs md:text-sm text-[#474651] truncate mb-1">
                               {result.display_name}
                             </p>
-                            <p className="text-xs font-medium text-[#006b5f] bg-[#e2f5f3] inline-block px-2 py-0.5 rounded-full mt-1">
+                            <p className="text-xs font-medium text-[#1a146b] bg-[#eeeaf4] inline-block px-2 py-0.5 rounded-full mt-1">
                               Delivered via {nearest.name}
                             </p>
                           </div>

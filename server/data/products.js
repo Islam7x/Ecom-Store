@@ -677,6 +677,256 @@ const products = [
     category: "Sports & Outdoors",
     stock: 25,
   },
+  {
+    name: "SportQ Doorway Pull-Up Exercise Bar (60-100cm)",
+    price: 29.99,
+    description:
+      "Adjustable steel doorway pull-up bar with non-slip foam grips for home upper-body strength workouts.",
+    image:
+      "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 35,
+  },
+  {
+    name: "SportQ Power Twister Bar for Arms & Chest",
+    price: 32.5,
+    description:
+      "Heavy-duty carbon spring power twister with comfortable non-slip handles for chest, shoulder, and arm training.",
+    image:
+      "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 28,
+  },
+  {
+    name: "SportQ 10mm Non-Slip Yoga & Pilates Mat",
+    price: 38.99,
+    description:
+      "Extra-thick high-density cushioning mat ideal for yoga, Pilates, stretching, and high-intensity home workouts.",
+    image:
+      "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 42,
+  },
+  {
+    name: "KingSmith Foldable WalkingPad Treadmill",
+    price: 499.99,
+    description:
+      "Compact foldable walking pad with ultra-quiet motor, LED speed display, and under-desk storage design.",
+    image:
+      "https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 10,
+  },
+  {
+    name: "SportQ Professional Ski Erg Cardio Machine",
+    price: 689.99,
+    description:
+      "Full-body aerobic and strength training ski machine with 10 adjustable levels of air resistance.",
+    image:
+      "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 6,
+  },
+  {
+    name: "SportQ Multifunctional Foldable Abdominal Bench",
+    price: 129.99,
+    description:
+      "Heavy-duty foldable home workout bench with resistance bands for abs, back, chest, and leg exercises.",
+    image:
+      "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 14,
+  },
+  {
+    name: "Olympic Cast Iron Weight Plates Set (10kg & 15kg)",
+    price: 119.99,
+    description:
+      "Durable tri-grip cast iron weight plates designed for standard barbells and home strength racks.",
+    image:
+      "https://images.unsplash.com/photo-1526676037777-05a232554f77?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 18,
+  },
+  {
+    name: "Pro Lumbar Support Weight Lifting Belt",
+    price: 42.99,
+    description:
+      "Wide padded lifting belt with double-prong buckle for core stability during squats and deadlifts.",
+    image:
+      "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 30,
+  },
+  {
+    name: "Dual-Grip Rubber Medicine Ball Set (4kg & 5kg)",
+    price: 54.99,
+    description:
+      "Textured non-slip rubber medicine balls ideal for core slams, wall balls, and functional conditioning.",
+    image:
+      "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 22,
+  },
+  {
+    name: "Resistance Bands Tube Set (5-Piece)",
+    price: 27.99,
+    description:
+      "Stackable resistance tube bands with cushioned handles, door anchor, and ankle straps for full-body training.",
+    image:
+      "https://images.unsplash.com/photo-1526676037777-05a232554f77?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 48,
+  },
+  {
+    name: "Protection & Recovery Foam Roller Kit",
+    price: 46.99,
+    description:
+      "Complete recovery bundle with textured foam roller, lacrosse massage ball, compression knee brace, and stretch strap.",
+    image:
+      "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 32,
+  },
+  {
+    name: "Mikasa Pro Match Volleyball (Multi-Color)",
+    price: 49.99,
+    description:
+      "Official-size composite leather volleyball engineered for balanced flight and responsive indoor or beach play.",
+    image:
+      "https://images.unsplash.com/photo-1617083934551-ac1f1bdf8f6b?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 26,
+  },
+  {
+    name: "Aluminum Baseball Bat (32 Inch)",
+    price: 39.99,
+    description:
+      "Lightweight alloy baseball and softball bat featuring a shock-absorbing non-slip grip.",
+    image:
+      "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 24,
+  },
+  {
+    name: "Mikasa Match Soccer Football Size 5",
+    price: 24.99,
+    description:
+      "Durable stitched Size 5 football with reinforced bladder for consistent bounce on grass and turf.",
+    image:
+      "https://images.unsplash.com/photo-1575361204480-aadea25e6e68?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 50,
+  },
+  {
+    name: "Wall-Mounted Basketball Hoop & Heavy-Duty Net",
+    price: 59.99,
+    description:
+      "Steel rim wall-mounted basketball hoop with weather-resistant braided net for indoor and outdoor courts.",
+    image:
+      "https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 16,
+  },
+  {
+    name: "Adventure Fishing Reel & Lure Kit",
+    price: 74.99,
+    description:
+      "Smooth ball-bearing spinning reel paired with assorted crankbaits and tackle essentials for fresh or saltwater.",
+    image:
+      "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 19,
+  },
+  {
+    name: "Heavy-Duty Climbing Rope & Grip Gloves Set",
+    price: 68.5,
+    description:
+      "Braided high-tensile outdoor climbing rope bundled with reinforced abrasion-resistant climbing gloves.",
+    image:
+      "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 15,
+  },
+  {
+    name: "Inflatable Explorer Boat with Oars",
+    price: 159.99,
+    description:
+      "Puncture-resistant 2-person inflatable raft complete with aluminum oars, pump, and grab rope for water adventures.",
+    image:
+      "https://images.unsplash.com/photo-1519315901367-f34ff9154487?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 9,
+  },
+  {
+    name: "Hiking LED Flashlight & Survival Compass Watch",
+    price: 44.5,
+    description:
+      "Waterproof high-lumen tactical flashlight paired with a paracord bracelet compass watch for trails and camping.",
+    image:
+      "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 34,
+  },
+  {
+    name: 'All-Terrain Mountain Trail Bike (27.5")',
+    price: 449.99,
+    description:
+      "Lightweight aluminum mountain bicycle with front suspension fork, 21-speed gears, and disc brakes.",
+    image:
+      "https://images.unsplash.com/photo-1557803175-2dfb8fce9dbe?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 7,
+  },
+  {
+    name: "Foldable Electric Commuter Scooter",
+    price: 389.99,
+    description:
+      "Long-range portable e-scooter with shock-absorbing tires, LED headlight, and dual braking system.",
+    image:
+      "https://images.unsplash.com/photo-1615386923497-a4c8555724d6?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 11,
+  },
+  {
+    name: "Adjustable Inline Rollerblades",
+    price: 89.99,
+    description:
+      "Breathable hard-shell inline skates with ABEC-7 bearings, smooth PU wheels, and triple-lock closure.",
+    image:
+      "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 17,
+  },
+  {
+    name: "Carbon Fiber Padel Racquet & Balls Set",
+    price: 114.99,
+    description:
+      "Teardrop carbon-frame padel racket with EVA soft core and 3 pressurized match balls for racquet sports.",
+    image:
+      "https://images.unsplash.com/photo-1617083934551-ac1f1bdf8f6b?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 20,
+  },
+  {
+    name: "Pro Swim Goggles & Kickboard Set",
+    price: 34.99,
+    description:
+      "Anti-fog UV-protective swimming goggles paired with an ergonomic EVA foam kickboard for lap training.",
+    image:
+      "https://images.unsplash.com/photo-1519315901367-f34ff9154487?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 36,
+  },
+  {
+    name: "Complete Golf Club & Stand Bag Set",
+    price: 399.99,
+    description:
+      "Lightweight stand golf bag equipped with driver, fairway wood, irons, putter, and padded dual shoulder strap.",
+    image:
+      "https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=900&q=80",
+    category: "Sports & Outdoors",
+    stock: 8,
+  },
   // ===== STATIONARY & BOOKS =====
   {
     name: "Moleskine Classic Notebook Set",

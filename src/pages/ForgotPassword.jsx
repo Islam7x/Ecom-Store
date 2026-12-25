@@ -80,7 +80,7 @@ const ForgotPassword = () => {
           Remembered it?{" "}
           <Link
             to="/login"
-            className="font-semibold text-[#1a146b] hover:text-[#006b5f]"
+            className="font-semibold text-[#1a146b] hover:text-[#312e81]"
           >
             Back to sign in
           </Link>

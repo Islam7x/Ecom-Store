@@ -11,6 +11,7 @@ vi.mock("../lib/api", () => ({
   API: {
     post: vi.fn(),
   },
+  touchAuthEpoch: vi.fn(),
 }));
 
 const renderPage = (initialEntry) =>

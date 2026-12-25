@@ -25,7 +25,7 @@ const DeliveryAddressCard = ({ onAddAddress }) => {
       {selectedAddress ? (
         <div className="rounded-xl border border-[#c8c5d3] bg-white p-4">
           <div className="flex items-start gap-3">
-            <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#006b5f]" />
+            <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#1a146b]" />
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-[#1b1b21]">
                 {selectedAddress.fullName}
@@ -43,7 +43,7 @@ const DeliveryAddressCard = ({ onAddAddress }) => {
                 {selectedAddress.landmark &&
                   ` · Near ${selectedAddress.landmark}`}
               </p>
-              <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-[#006b5f]">
+              <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-[#1a146b]">
                 {selectedAddress.addressType === "office"
                   ? "Office delivery"
                   : "Home delivery"}
@@ -85,7 +85,7 @@ const DeliveryAddressCard = ({ onAddAddress }) => {
                   </p>
                 </div>
                 {isActive && (
-                  <Check className="h-4 w-4 shrink-0 text-[#006b5f]" />
+                  <Check className="h-4 w-4 shrink-0 text-[#1a146b]" />
                 )}
               </button>
             );

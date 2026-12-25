@@ -44,7 +44,7 @@ const ProductCard = ({ product }) => {
         />
         <div className="absolute left-3 top-3 flex flex-col gap-1.5">
           {showNew && (
-            <div className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#006b5f] shadow-sm">
+            <div className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#1a146b] shadow-sm">
               New
             </div>
           )}
@@ -139,7 +139,7 @@ const ProductCard = ({ product }) => {
         </div>
         <Link
           to={`/product/${id}`}
-          className="mt-2 text-xs font-semibold text-[#006b5f] hover:underline"
+          className="mt-2 text-xs font-semibold text-[#1a146b] hover:underline"
           onClick={(event) => event.stopPropagation()}
         >
           View details

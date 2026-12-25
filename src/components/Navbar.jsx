@@ -107,19 +107,19 @@ const Navbar = () => {
         <div className="flex shrink-0 items-center gap-2">
           <Link
             to="/"
-            className="flex items-center gap-2 transition-all hover:opacity-85 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1a146b] rounded-lg py-1 pr-1 hover:-translate-y-0.5"
+            className="flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1a146b] rounded-lg py-1 pr-1"
             aria-label="LUXE Home"
           >
             <img
               src="/images/logo.svg"
               alt="LUXE Logo"
-              className="h-9 w-9 shrink-0 rounded-xl shadow-sm animate-logo-bounce motion-reduce:animate-none"
+              className="h-9 w-9 shrink-0 rounded-xl shadow-sm"
             />
             <span
               className="luxe-font hidden text-xl font-bold text-transparent sm:inline tracking-tight"
               style={{
                 backgroundImage:
-                  "linear-gradient(90deg, #1a146b 0%, #006b5f 100%)",
+                  "linear-gradient(90deg, #1a146b 0%, #6d3b47 50%, #ffd027 100%)",
                 WebkitBackgroundClip: "text",
                 backgroundClip: "text",
               }}

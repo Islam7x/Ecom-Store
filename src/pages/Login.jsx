@@ -112,7 +112,7 @@ const Login = ({ heading }) => {
           <div className="-mt-2 text-right">
             <Link
               to="/forgot-password"
-              className="text-sm font-semibold text-[#1a146b] hover:text-[#006b5f]"
+              className="text-sm font-semibold text-[#1a146b] hover:text-[#312e81]"
             >
               Forgot password?
             </Link>
@@ -163,7 +163,7 @@ const Login = ({ heading }) => {
           <Link
             to={isSignup ? "/login" : "/signup"}
             state={location.state}
-            className="font-semibold text-[#1a146b] hover:text-[#006b5f]"
+            className="font-semibold text-[#1a146b] hover:text-[#312e81]"
           >
             {isSignup ? "Sign in" : "Sign up"}
           </Link>
