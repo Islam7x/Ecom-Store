@@ -7,7 +7,7 @@ import { formatMoney } from "../lib/format";
 const MAX_POLLS = 8;
 const POLL_INTERVAL_MS = 2000;
 
-const Success = () => {
+const CheckoutSuccess = () => {
   const [searchParams] = useSearchParams();
   const sessionId = searchParams.get("session_id");
   const { clearCart } = useCart();
@@ -148,4 +148,4 @@ const Success = () => {
   );
 };
 
-export default Success;
+export default CheckoutSuccess;

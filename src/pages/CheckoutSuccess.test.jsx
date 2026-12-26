@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import Success from "./Success";
+import CheckoutSuccess from "./CheckoutSuccess";
 import { API } from "../lib/api";
 
 const clearCart = vi.fn();
@@ -19,11 +19,11 @@ vi.mock("../lib/api", () => ({
 const renderPage = (url) =>
   render(
     <MemoryRouter initialEntries={[url]}>
-      <Success />
+      <CheckoutSuccess />
     </MemoryRouter>,
   );
 
-describe("Success page", () => {
+describe("Checkout success page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });

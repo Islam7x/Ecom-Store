@@ -3,7 +3,7 @@ import Navbar from "./components/Navbar";
 import CategoryBar from "./components/CategoryBar";
 import Footer from "./components/Footer";
 import Toast from "./components/Toast";
-import NotificationClearer from "./components/NotificationClearer";
+import NotificationRouteWatcher from "./components/NotificationRouteWatcher";
 import { NotificationProvider } from "./context/NotificationContext";
 import {
   BrowserRouter as Router,
@@ -15,13 +15,13 @@ import {
 import { lazy, Suspense, useEffect, useState } from "react";
 import Home from "./pages/Home";
 import Cart from "./pages/Cart";
-import Success from "./pages/Success";
+import CheckoutSuccess from "./pages/CheckoutSuccess";
 import Login from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import AuthCallback from "./pages/AuthCallback";
 import Account from "./pages/Account";
-import Order from "./pages/Order";
+import Orders from "./pages/Orders";
 import ProductDetails from "./pages/ProductDetails";
 import Wishlist from "./pages/Wishlist";
 import CategoryPage from "./pages/CategoryPage";
@@ -84,7 +84,7 @@ function AppContent() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#fcf8ff] text-[#1b1b21]">
-      <NotificationClearer />
+      <NotificationRouteWatcher />
       <Toast />
       {!isAdminRoute && (
         <>
@@ -111,8 +111,8 @@ function AppContent() {
             <Route path="/products" element={<Home />} />
             <Route path="/cart" element={<Cart />} />
             <Route path="/wishlist" element={<Wishlist />} />
-            <Route path="/success" element={<Success />} />
-            <Route path="/orders" element={<Order />} />
+            <Route path="/success" element={<CheckoutSuccess />} />
+            <Route path="/orders" element={<Orders />} />
             <Route path="/product/:id" element={<ProductDetails />} />
             <Route path="/category/:id" element={<CategoryPage />} />
             <Route path="/help/:slug" element={<Help />} />

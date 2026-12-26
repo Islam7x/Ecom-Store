@@ -515,8 +515,8 @@ Before deploying to production:
 
 ## Related Files
 
-- [server/config/sentry.js](server/config/sentry.js) — Sentry configuration
-- [server/middleware/healthCheck.js](server/middleware/healthCheck.js) — Health checks
-- [server/middleware/errorHandler.js](server/middleware/errorHandler.js) — Error handling
-- [server/index.js](server/index.js) — Server setup with integrations
-- [server/.env.example](server/.env.example) — Environment variables
+- [server/config/sentry.js](../server/config/sentry.js) — Sentry configuration
+- [server/middleware/healthCheck.js](../server/middleware/healthCheck.js) — Health checks
+- [server/middleware/errorHandler.js](../server/middleware/errorHandler.js) — Error handling
+- [server/index.js](../server/index.js) — Server setup with integrations
+- [server/.env.example](../server/.env.example) — Environment variables

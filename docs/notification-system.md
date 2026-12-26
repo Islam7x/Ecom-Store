@@ -234,7 +234,7 @@ notify.success("Added 3 items to cart");
 - `src/App.jsx` — `NotificationProvider` and `Toast` mounting
 - `src/context/NotificationContext.jsx` — context state, timers, and timer cleanup on unmount
 - `src/components/Toast.jsx` — visual toast component
-- `src/components/NotificationClearer.jsx` — clears toasts on route change
+- `src/components/NotificationRouteWatcher.jsx` — clears toasts on route change
 - `src/hooks/useNotification.js` — hook for consuming the context
 - `src/hooks/notificationHelpers.js` — helper utilities
 - `src/index.css` — `--animate-slide-in-right` definition and keyframes

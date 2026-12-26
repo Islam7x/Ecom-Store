@@ -6,7 +6,7 @@ import { formatMoney } from "../lib/format";
 import { Package, AlertCircle } from "lucide-react";
 import Login from "./Login";
 
-const Order = () => {
+const Orders = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -268,4 +268,4 @@ function OrderCard({ order }) {
   );
 }
 
-export default Order;
+export default Orders;

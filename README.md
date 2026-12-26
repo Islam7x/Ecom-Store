@@ -48,6 +48,7 @@ A full-stack e-commerce storefront and admin panel for a small online shop. It i
 
 ```text
 .
+├── docs/                        # Project guides and operational documentation
 ├── src/                         # React storefront and admin UI
 │   ├── components/              # Shared UI, admin layout/table/dialog components
 │   ├── context/                 # Auth-adjacent, cart, location, notifications, wishlist state
@@ -217,14 +218,14 @@ Backend tests start an in-memory MongoDB replica set. The first run downloads th
 
 ## Deployment
 
-The frontend is configured for Vercel (`vercel.json` adds SPA rewrites) and the backend for any Node host such as Render. See [DEPLOY.md](DEPLOY.md) for environment variables, build commands, and post-deploy checks.
+The frontend is configured for Vercel (`vercel.json` adds SPA rewrites) and the backend for any Node host such as Render. See [deploy.md](docs/deploy.md) for environment variables, build commands, and post-deploy checks.
 
 ## Documentation
 
-- [DEPLOY.md](DEPLOY.md) — deployment checklist and troubleshooting
-- [ADMIN_PANEL.md](ADMIN_PANEL.md) — admin panel features and API reference
-- [ERROR_MONITORING.md](ERROR_MONITORING.md) — Sentry and health check monitoring
-- [PERFORMANCE.md](PERFORMANCE.md) — caching, image optimization, and background jobs
-- [TRANSACTION_IMPLEMENTATION.md](TRANSACTION_IMPLEMENTATION.md) and [TRANSACTION_QUICK_REFERENCE.md](TRANSACTION_QUICK_REFERENCE.md) — MongoDB transactions
-- [VALIDATION_LOGGING.md](VALIDATION_LOGGING.md) — validation logs, suspicious-input detection, and metrics
-- [NOTIFICATION_SYSTEM.md](NOTIFICATION_SYSTEM.md) — toast notification system
+- [deploy.md](docs/deploy.md) — deployment checklist and troubleshooting
+- [admin-panel.md](docs/admin-panel.md) — admin panel features and API reference
+- [error-monitoring.md](docs/error-monitoring.md) — Sentry and health check monitoring
+- [performance.md](docs/performance.md) — caching, image optimization, and background jobs
+- [transaction-implementation.md](docs/transaction-implementation.md) and [transaction-quick-reference.md](docs/transaction-quick-reference.md) — MongoDB transactions
+- [validation-logging.md](docs/validation-logging.md) — validation logs, suspicious-input detection, and metrics
+- [notification-system.md](docs/notification-system.md) — toast notification system

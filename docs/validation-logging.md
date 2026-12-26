@@ -309,7 +309,7 @@ npm run dev 2>&1 | tee server.log
 
 ## Related Files
 
-- [server/middleware/validationLogger.js](server/middleware/validationLogger.js) — Logging implementation
-- [server/middleware/validate.js](server/middleware/validate.js) — Validation middleware
-- [server/middleware/errorHandler.js](server/middleware/errorHandler.js) — Error handling
-- [server/.env.example](server/.env.example) — Environment configuration
+- [server/middleware/validationLogger.js](../server/middleware/validationLogger.js) — Logging implementation
+- [server/middleware/validate.js](../server/middleware/validate.js) — Validation middleware
+- [server/middleware/errorHandler.js](../server/middleware/errorHandler.js) — Error handling
+- [server/.env.example](../server/.env.example) — Environment configuration

@@ -161,7 +161,7 @@ Metrics (with LOG_VALIDATION_METRICS=true):
 
 📚 DOCUMENTATION
 
-Full guide: see VALIDATION_LOGGING.md
+Full guide: see docs/validation-logging.md
 
 Files Modified:
 ✓ server/middleware/validationLogger.js (new) - Core logging logic

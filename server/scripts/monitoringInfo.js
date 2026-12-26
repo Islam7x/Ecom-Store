@@ -264,7 +264,7 @@ Environment Variables:
 
 📖 DOCUMENTATION
 
-Full guide: see ERROR_MONITORING.md
+Full guide: see docs/error-monitoring.md
 
 Topics Covered:
   ✓ Sentry setup and configuration

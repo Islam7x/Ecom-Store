@@ -1,18 +1,11 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import SubcategoryGrid from "../components/SubcategoryGrid";
-import ElectronicsCarousel from "../components/ElectronicsCarousel";
-import FashionCarousel from "../components/FashionCarousel";
-import BeautyCarousel from "../components/BeautyCarousel";
-import HomeCarousel from "../components/HomeCarousel";
-import BabyCarousel from "../components/BabyCarousel";
-import ToysCarousel from "../components/ToysCarousel";
-import SportsCarousel from "../components/SportsCarousel";
-import GroceryCarousel from "../components/GroceryCarousel";
-import StationaryBooksCarousel from "../components/StationaryBooksCarousel";
+import CategoryCarousel from "../components/CategoryCarousel";
 import CategoryProducts from "../components/CategoryProducts";
 import HorizontalScroller from "../components/HorizontalScroller";
 import { CATEGORY_TITLES, slugToCategory } from "../lib/categories";
+import { categoryCarouselConfig } from "../data/categoryCarousels";
 
 // UI metadata for tabs and subcategory grids (not product data)
 import {
@@ -88,6 +81,7 @@ const CategoryPage = () => {
   const setActiveTab = (nextTab) => setTabState({ id, activeTab: nextTab });
   const categoryName = slugToCategory(id);
   const displayTitle = CATEGORY_TITLES[id] ?? id;
+  const carouselConfig = categoryCarouselConfig[id];
 
   return (
     <div className="bg-[#fcf8ff]">
@@ -169,21 +163,14 @@ const CategoryPage = () => {
       )}
 
       {/* Hero Carousel Area */}
-      {id === "electronics" && <ElectronicsCarousel />}
-      {id === "fashion" && <FashionCarousel />}
-      {id === "beauty-fragrance" && <BeautyCarousel />}
-      {id === "home-appliances" && <HomeCarousel />}
-      {id === "baby" && <BabyCarousel />}
-      {id === "toys-games" && <ToysCarousel />}
-      {id === "sports-outdoors" && <SportsCarousel />}
-      {id === "grocery" && <GroceryCarousel />}
-
-      {/* Stationary Books Carousel */}
-      {id === "stationary-books" && (
-        <div className="flex justify-center py-12 bg-white">
-          <StationaryBooksCarousel />
-        </div>
-      )}
+      {carouselConfig &&
+        (carouselConfig.centered ? (
+          <div className="flex justify-center bg-white py-12">
+            <CategoryCarousel key={id} slides={carouselConfig.slides} />
+          </div>
+        ) : (
+          <CategoryCarousel key={id} slides={carouselConfig.slides} />
+        ))}
 
       {/* Subcategory Grids */}
       {id === "electronics" && <SubcategoryGrid />}

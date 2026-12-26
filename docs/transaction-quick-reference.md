@@ -86,7 +86,7 @@ await withTransaction(async (session) => {
 
 ## Documentation
 
-See `TRANSACTION_IMPLEMENTATION.md` for:
+See `transaction-implementation.md` for:
 
 - Detailed before/after comparison
 - Code examples for each transaction
